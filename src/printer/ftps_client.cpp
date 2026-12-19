@@ -10,14 +10,30 @@ extern "C" {
 // s_read: blocking read of exactly n bytes with timeout
 // s_skip: blocking skip of exactly n bytes with timeout
 // ═════════════════════════════════════════════════════════════════════════════
+// Pushback buffer: s_scan_to_pk() reads the ZIP stream in 512-byte chunks to
+// find the next PK signature quickly (a byte-at-a-time scan over a 1 MB gcode
+// entry took >10 s of CPU and starved the idle task / the camera task when
+// both ran on core 0).  Bytes read past the signature are stashed here and
+// consumed first by s_read() / s_skip().
+static uint8_t  s_pb[1024];
+static size_t   s_pbPos = 0, s_pbLen = 0;
+static uint32_t s_yieldCnt = 0;
+
+static void s_pbReset() { s_pbPos = s_pbLen = 0; }
+
 static bool s_read(BambuTlsClient &c, uint8_t *buf, size_t n, uint32_t tms) {
     size_t   got = 0;
     uint32_t t   = millis();
+    while (got < n && s_pbPos < s_pbLen) buf[got++] = s_pb[s_pbPos++];
     while (got < n) {
+        // Always yield periodically: byte-wise scans must never starve IDLE0
+        // (task watchdog) or the camera task on the same core.
+        if ((++s_yieldCnt & 0x3FF) == 0) vTaskDelay(1);
         if (millis() - t > tms) return false;
         if (c.available()) {
             int r = c.read(buf + got, n - got);
             if (r > 0) { got += r; t = millis(); }
+            else delay(1);
         } else delay(1);
     }
     return true;
@@ -28,11 +44,20 @@ static bool s_skip(BambuTlsClient &c, uint32_t n, uint32_t tms) {
     uint32_t done = 0;
     uint32_t t    = millis();
     while (done < n) {
+        if ((++s_yieldCnt & 0x3F) == 0) vTaskDelay(1);
         if (millis() - t > tms) return false;
+        if (s_pbPos < s_pbLen) {
+            size_t avail = s_pbLen - s_pbPos;
+            size_t take  = min((uint32_t)avail, n - done);
+            s_pbPos += take;
+            done += take;
+            continue;
+        }
         uint32_t chunk = min((uint32_t)sizeof(tmp), n - done);
         if (c.available()) {
             int r = c.read(tmp, chunk);
             if (r > 0) { done += r; t = millis(); }
+            else delay(1);
         } else delay(1);
     }
     return true;
@@ -340,6 +365,7 @@ BambuTlsClient *FtpsClient::_openData(const char *retr_path) {
 // Download a flat file into out_buf.
 // ═════════════════════════════════════════════════════════════════════════════
 size_t FtpsClient::_downloadFile(const char *path, uint8_t *buf, size_t max_bytes) {
+    s_pbReset();
     BambuTlsClient *data = _openData(path);
     if (!data) return 0;
 
@@ -367,28 +393,65 @@ size_t FtpsClient::_downloadFile(const char *path, uint8_t *buf, size_t max_byte
 // in the local file header, actual sizes follow the compressed data).
 // ═════════════════════════════════════════════════════════════════════════════
 
-// Scan forward byte-by-byte until a PK local-file (03 04), central-dir
-// (01 02), or EOCD (05 06) signature is found.  Fills next_sig[4].
+// Scan forward in 512-byte chunks until a PK local-file (03 04), central-dir
+// (01 02), or EOCD (05 06) signature is found.  Fills next_sig[4]; any bytes
+// read past the signature are kept in the pushback buffer for s_read/s_skip.
 static bool s_scan_to_pk(BambuTlsClient &s, uint32_t max_scan,
                           uint32_t timeout_ms, uint8_t next_sig[4]) {
-    uint8_t w[4] = {};
-    int n = 0;
-    for (uint32_t i = 0; i < max_scan; i++) {
-        uint8_t b;
-        if (!s_read(s, &b, 1, timeout_ms)) return false;
-        w[0]=w[1]; w[1]=w[2]; w[2]=w[3]; w[3]=b;
-        if (++n >= 4 && w[0]=='P' && w[1]=='K') {
-            if ((w[2]==3&&w[3]==4)||(w[2]==1&&w[3]==2)||(w[2]==5&&w[3]==6)) {
-                memcpy(next_sig, w, 4);
-                return true;
+    uint8_t  buf[512 + 4];
+    size_t   carry   = 0;
+    uint32_t scanned = 0;
+    for (;;) {
+        if (scanned >= max_scan) { s_pbReset(); return false; }
+        // Never read more than fits into buf together with the carried bytes.
+        size_t want = 512 - carry;
+        if (want > max_scan - scanned) want = max_scan - scanned;
+        size_t got = 0;
+        if (s_pbPos < s_pbLen) {
+            size_t avail = s_pbLen - s_pbPos;
+            got = avail < want ? avail : want;
+            memcpy(buf + carry, s_pb + s_pbPos, got);
+            s_pbPos += got;
+        } else {
+            uint32_t tt = millis();
+            while (got < want && millis() - tt < timeout_ms) {
+                if (s.available()) {
+                    int r = s.read(buf + carry + got, want - got);
+                    if (r > 0) { got += (size_t)r; tt = millis(); }
+                    else delay(1);
+                } else {
+                    if (!s.connected()) break;
+                    delay(1);
+                }
             }
         }
+        if (got == 0) return false;
+        scanned += (uint32_t)got;
+        size_t total = carry + got;
+        for (size_t i = 0; i + 4 <= total; i++) {
+            if (buf[i] == 'P' && buf[i + 1] == 'K') {
+                uint8_t a = buf[i + 2], b = buf[i + 3];
+                if ((a == 3 && b == 4) || (a == 1 && b == 2) || (a == 5 && b == 6)) {
+                    memcpy(next_sig, buf + i, 4);
+                    s_pbReset();
+                    size_t extra = total - (i + 4);
+                    if (extra > sizeof(s_pb)) extra = sizeof(s_pb);
+                    memcpy(s_pb, buf + i + 4, extra);
+                    s_pbLen = extra;
+                    return true;
+                }
+            }
+        }
+        size_t keep = total < 3 ? total : 3;
+        memmove(buf, buf + total - keep, keep);
+        carry = keep;
+        if ((++s_yieldCnt & 3) == 0) vTaskDelay(1);
     }
-    return false;
 }
 
 size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
                                   uint8_t *out_buf, size_t max_bytes) {
+    s_pbReset();
     BambuTlsClient *data = _openData(path);
     if (!data) return 0;
 
@@ -654,6 +717,7 @@ size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
 // ═════════════════════════════════════════════════════════════════════════════
 void FtpsClient::_listDir(const char *dir) {
     if (!_ctrl) return;
+    s_pbReset();
 
     char cwd_cmd[160];
     snprintf(cwd_cmd, sizeof(cwd_cmd), "CWD %s", dir);

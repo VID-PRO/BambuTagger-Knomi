@@ -15,6 +15,7 @@
 #include "config.h"
 #include "core/screen_model.h"
 #include "logbuf.h"
+#include "printer/camera.h"
 #include "printer/discovery.h"
 #include "state.h"
 #include "storage/storage.h"
@@ -174,6 +175,7 @@ void fillStatusJson(JsonDocument &doc) {
   char forced[24];
   ScreenModel screen;
   uint32_t thumbRev;
+  uint32_t camRev;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -189,6 +191,7 @@ void fillStatusJson(JsonDocument &doc) {
     strlcpy(forced, s.forced, sizeof(forced));
     screen = s.screen;
     thumbRev = s.thumbRev;
+    camRev = s.camRev;
   }
 
   JsonObject root = doc.to<JsonObject>();
@@ -298,6 +301,7 @@ void fillStatusJson(JsonDocument &doc) {
   root["preview"] = forced[0] ? forced : nullptr;
   root["nowMs"] = millis();
   root["thumbRev"] = thumbRev;
+  root["camRev"] = camRev;
 
   sendJson(200, doc);
 }
@@ -740,6 +744,17 @@ void handleThumbGet() {
   f.close();
 }
 
+// Latest live-camera still (mem:/26 JPEG from the printer, kept in PSRAM by camera.cpp)
+void handleCameraGet() {
+  const uint8_t *jpg = nullptr;
+  uint32_t len = 0;
+  if (!cameraLockJpeg(&jpg, &len)) return sendError(404, "Kein Kamerabild vorhanden.");
+  addCommonHeaders();
+  server.sendHeader("Cache-Control", "no-store");
+  server.send_P(200, "image/jpeg", (const char *)jpg, len);
+  cameraUnlockJpeg();
+}
+
 void handleGifDelete(int idx) {
   storageDeleteOverride(idx);
   LOG_I("Reaction '%s' reset to built-in", UI_REACTIONS[idx].id);
@@ -1124,6 +1139,7 @@ void setupRoutes() {
   server.on("/api/printer/command", HTTP_POST, handlePrinterCommand);
   server.on("/api/preview", HTTP_POST, handlePreview);
   server.on("/api/thumbnail.png", HTTP_GET, handleThumbGet);
+  server.on("/api/camera.jpg", HTTP_GET, handleCameraGet);
 
   server.on("/api/system/reboot", HTTP_POST, handleReboot);
   server.on("/api/system/reset", HTTP_POST, handleReset);

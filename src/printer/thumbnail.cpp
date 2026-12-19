@@ -44,6 +44,7 @@ uint8_t s_published = 0;
 bool s_hasPublished = false;
 uint32_t s_lastAttemptMs = 0;
 uint32_t s_lastAttemptHash = 0;
+volatile bool s_downloading = false;   // true while the FTPS/HTTP download + decode is running
 
 uint32_t fnv1a(const char *s, uint32_t h) {
   while (s && *s) {
@@ -189,6 +190,7 @@ void thumbTask(void *) {
   ThumbRequest req;
   for (;;) {
     if (xQueueReceive(s_queue, &req, portMAX_DELAY) != pdTRUE) continue;
+    s_downloading = true;
     uint32_t t0 = millis();
     LOG_I("Thumbnail: fetching preview from %s for '%s' (plate %u)", req.host, req.job, (unsigned)req.plate);
     size_t pngSize = fetchHttpPreview(req.host, s_png, PNG_MAX);
@@ -198,11 +200,13 @@ void thumbTask(void *) {
       pngSize = ftp.downloadThumbnail(req.job, req.gcodeFile, req.plate, s_png, PNG_MAX);
     }
     if (pngSize == 0) {
+      s_downloading = false;
       LOG_W("Thumbnail: download failed from %s for '%s' (will retry)", req.host, req.job);
       continue;
     }
     uint8_t writeIdx = s_hasPublished ? (uint8_t)(s_published ^ 1) : 0;
     if (!decodePng(s_png, pngSize, s_buf[writeIdx])) {
+      s_downloading = false;
       LOG_W("Thumbnail: PNG decode failed (%u bytes)", (unsigned)pngSize);
       continue;
     }
@@ -224,6 +228,7 @@ void thumbTask(void *) {
     }
     s_published = writeIdx;
     s_hasPublished = true;
+    s_downloading = false;
     LOG_I("Thumbnail: preview ready (%u bytes PNG, %u ms)", (unsigned)pngSize, (unsigned)(millis() - t0));
   }
 }
@@ -289,3 +294,5 @@ const lv_image_dsc_t *thumbnailDsc(uint8_t idx) {
   if (idx > 1 || !s_buf[idx]) return nullptr;
   return &s_dsc[idx];
 }
+
+bool thumbnailDownloadActive() { return s_downloading; }

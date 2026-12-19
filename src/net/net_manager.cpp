@@ -8,6 +8,7 @@
 
 #include "logbuf.h"
 #include "printer/bambu_client.h"
+#include "printer/camera.h"
 #include "printer/thumbnail.h"
 #include "state.h"
 
@@ -223,6 +224,8 @@ void netTask(void *) {
 
     // ---- print-job preview thumbnail (semi-transparent background on the display)
     thumbnailService(now, s_staConnected && s_bambu.connected(), cfg.printer, s_curStatus);
+    // ---- live camera stills (alternated with the preview in the printing view)
+    cameraService(now, s_staConnected && s_bambu.connected(), cfg.printer, s_curStatus);
 
     // ---- queued printer commands from the web UI
     if (cmdSeq != s_handledCmdSeq) {

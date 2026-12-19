@@ -12,6 +12,7 @@
 #include "display.h"
 #include "logo_img.h"
 #include "logbuf.h"
+#include "printer/camera.h"
 #include "printer/thumbnail.h"
 #include "state.h"
 #include "storage/storage.h"
@@ -139,6 +140,10 @@ uint32_t s_buttonDownAt = 0;
 bool s_resetFired = false;
 const char *s_renderedViewState = "";
 uint32_t s_thumbRev = 0xFFFFFFFF;
+// Background image of the printing view: alternate job preview / live camera.
+constexpr uint32_t BG_PHASE_MS = 5000;   // 5 s preview, 5 s live camera
+bool s_bgAlternate = false;
+uint32_t s_bgPhaseStart = 0;
 
 // ---------------------------------------------------------------- helpers
 
@@ -1027,6 +1032,8 @@ void uiLoop() {
   uint8_t otaPct = 0;
   uint32_t thumbRev = 0;
   uint8_t thumbActive = 0;
+  uint32_t camRev = 0;
+  uint8_t camActive = 0;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -1040,6 +1047,8 @@ void uiLoop() {
     otaPct = s.otaProgress;
     thumbRev = s.thumbRev;
     thumbActive = s.thumbActive;
+    camRev = s.camRev;
+    camActive = s.camActive;
   }
 
   // --- rebuild UI when theme or accent changed
@@ -1193,11 +1202,33 @@ void uiLoop() {
     }
   }
 
-  // --- print-job preview thumbnail (semi-transparent background of the printing view)
-  if (thumbRev != s_thumbRev) {
-    s_thumbRev = thumbRev;
+  // --- background of the printing view: alternate job preview thumbnail and
+  //     live camera stills (5 s each) inside the progress ring.  Falls back to
+  //     the preview permanently while no camera frame is available.
+  bool printLike = strcmp(s_model.state, "printing") == 0 || strcmp(s_model.state, "paused") == 0 ||
+                   strcmp(s_model.state, "finished") == 0;
+  bool showCam = false;
+  if (printLike && camRev > 0) {
+    if (!s_bgAlternate) {
+      s_bgAlternate = true;
+      s_bgPhaseStart = now;
+    }
+    uint32_t phase = now - s_bgPhaseStart;
+    if (phase >= 2 * BG_PHASE_MS) {
+      s_bgPhaseStart = now;
+      phase = 0;
+    }
+    showCam = phase >= BG_PHASE_MS;
+  } else {
+    s_bgAlternate = false;
+  }
+  uint32_t bgKey = showCam ? (0x80000000u | (camRev << 1) | (camActive & 1u))
+                           : ((thumbRev << 1) | (thumbActive & 1u));
+  if (bgKey != s_thumbRev) {
+    s_thumbRev = bgKey;
     if (p_thumb) {
-      const lv_image_dsc_t *dsc = thumbRev > 0 ? thumbnailDsc(thumbActive) : nullptr;
+      const lv_image_dsc_t *dsc = showCam ? cameraDsc(camActive)
+                                          : (thumbRev > 0 ? thumbnailDsc(thumbActive) : nullptr);
       if (dsc) {
         lv_image_set_src(p_thumb, dsc);
         lv_obj_center(p_thumb);

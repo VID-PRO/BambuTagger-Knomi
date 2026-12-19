@@ -20,3 +20,5 @@ void thumbnailInit();
 void thumbnailService(uint32_t now, bool connected, const PrinterConfig &cfg, const PrinterStatus &st);
 /** Returns the LVGL image descriptor of buffer 0/1, or nullptr if unavailable. */
 const lv_image_dsc_t *thumbnailDsc(uint8_t idx);
+/** True while the thumbnail task is fetching/decoding (camera task pauses then). */
+bool thumbnailDownloadActive();

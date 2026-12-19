@@ -26,6 +26,7 @@ Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagge
 | **Druckjob-Vorschau im Hintergrund** | In der "Druckt"-Ansicht wird das Vorschaubild des aktuellen Druckauftrags (Plate-Preview) halbtransparent (ca. 75 % Deckkraft) ausschließlich innerhalb des Fortschrittsrings angezeigt - der Bereich außerhalb des Rings bleibt transparent. Das Bild wird direkt vom Drucker geladen (LAN-HTTP `/i1/get_preview.png` oder FTPS Port 990, wie bei Bambu Studio) und erscheint ebenso in der Web-Live-Vorschau |
 | **16 Reaktionsplätze** | Jeder Zustand (Bereit, Vorbereitung, Düse heizen, Druckbett heizen, Referenzieren, Nivellieren, Düse reinigen, Kalibrierung, Filamentwechsel/-laden/-entladen, Kammer kühlen, Druckt, Pausiert, Fertig, Fehlgeschlagen) hat eine integrierte, animierte Vektor-Reaktion |
 | **Eigene GIFs** | Jede Reaktion lässt sich durch ein eigenes GIF ersetzen: auswählen, **vor dem Anwenden ansehen**, verwenden oder jederzeit auf die integrierte Reaktion zurücksetzen. Prüfung im Browser **und** auf dem Gerät (GIF-Header, max. 240 × 240 px, 1,5 MB pro GIF, 3 MB gesamt) |
+| **Live-Kamera im Wechsel** | In der Druckt-Ansicht wechselt das Bild im Fortschrittsring alle 5 Sekunden zwischen dem Druckjob-Vorschaubild und einem aktuellen Kamerabild des Druckers (JPEG-Standbild über den TLS-Dienst auf Port 6000, `mem:/26`, wie die „Printer Preview" in Bambu Studio). Läuft der Drucker nicht oder ist die Kamera nicht erreichbar, bleibt das Vorschaubild dauerhaft sichtbar. Auch die Web-Live-Vorschau zeigt den Wechsel |
 | **Live-Vorschau** | Die Web-Oberfläche spiegelt das echte Display in Echtzeit. Jeder Zustand kann per Klick auf dem Gerät getestet werden („Auf Display testen“) |
 | **Demo-Modus** | Ohne Hardware: Die Web-App simuliert einen X1 Carbon samt Zuständen, Fortschritt, Temperaturen und Restzeit – ideal zum Ausprobieren von Designs und Reaktionen |
 | **Bambu Lab MQTT** | Lokale Verbindung per TLS (Port 8883, Benutzer `bblp`, Zugangscode), automatischer Reconnect, große Push-Frames (64 KB Puffer, X1C mit 4 AMS / H2D), HMS-Fehler, AMS-Filamente, Pause / Fortsetzen / Abbrechen direkt aus der Web-Oberfläche |
@@ -228,6 +229,7 @@ Alle Endpunkte liegen unter `/api/` und senden CORS-Header (`Access-Control-Allo
 | `POST /api/printer/command` | `pause`, `resume`, `stop` |
 | `POST /api/preview` | `{ "state": "printing" \| … \| null }` – Vorschauzustand auf dem Display |
 | `GET /api/thumbnail.png` | Zuletzt geladenes Druckjob-Vorschaubild (PNG, für die Web-Vorschau) |
+| `GET /api/camera.jpg` | Aktuellstes Kamerabild des Druckers (JPEG, für die Web-Vorschau) |
 | `GET /api/reactions/<slot>.gif` | Gespeichertes GIF eines Reaktionsplatzes |
 | `POST /api/reactions/<slot>` | GIF-Upload (multipart, Feld `file`) |
 | `DELETE /api/reactions/<slot>` | Eigene Reaktion zurücksetzen |

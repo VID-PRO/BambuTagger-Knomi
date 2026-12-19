@@ -469,9 +469,11 @@ function drawSleep(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeCo
 /**
  * Draws the full 240x240 round display content into ctx. The caller must have
  * scaled ctx so that 1 unit == 1 logical display pixel.
- * `thumb` is the current print-job preview image, drawn inside the progress
- * ring only (~75 % opacity, clipped to the ring's inner radius; mirrors the
- * 200x200 RGB565A8 preview on the device).
+ * `thumb` is the current print-job preview image and `cam` the latest live
+ * camera still; both are drawn inside the progress ring only (~75 % opacity,
+ * clipped to the ring's inner radius; mirrors the 200x200 RGB565A8 buffers on
+ * the device).  In the printing states they alternate every 5 seconds, like on
+ * the device.
  */
 export function drawRoundDisplay(
   ctx: CanvasRenderingContext2D,
@@ -479,16 +481,22 @@ export function drawRoundDisplay(
   theme: ThemeColors,
   timeMs: number,
   thumb?: HTMLImageElement | null,
+  cam?: HTMLImageElement | null,
 ) {
   drawBackdrop(ctx, theme);
-  if (thumb && (model.state === 'printing' || model.state === 'paused' || model.state === 'finished')) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(CX, CY, 93, 0, Math.PI * 2); // inner edge of the progress ring (r 98 +/- 5)
-    ctx.clip();
-    ctx.globalAlpha = 192 / 255; // ~75 % opacity, same as the device preview
-    ctx.drawImage(thumb, CX - 100, CY - 100, 200, 200);
-    ctx.restore();
+  const printLike = model.state === 'printing' || model.state === 'paused' || model.state === 'finished';
+  if (printLike) {
+    const useCam = Boolean(cam) && Math.floor(timeMs / 5000) % 2 === 1;
+    const bg = useCam ? cam : thumb;
+    if (bg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CX, CY, 93, 0, Math.PI * 2); // inner edge of the progress ring (r 98 +/- 5)
+      ctx.clip();
+      ctx.globalAlpha = 192 / 255; // ~75 % opacity, same as the device
+      ctx.drawImage(bg, CX - 100, CY - 100, 200, 200);
+      ctx.restore();
+    }
   }
   switch (model.state) {
     case 'printing':

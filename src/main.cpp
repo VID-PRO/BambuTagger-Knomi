@@ -8,6 +8,7 @@
 #include "logbuf.h"
 #include "net/net_manager.h"
 #include "net/web_server.h"
+#include "printer/camera.h"
 #include "printer/thumbnail.h"
 #include "state.h"
 #include "storage/storage.h"
@@ -44,6 +45,7 @@ void setup() {
 
   uiInit();
   thumbnailInit();
+  cameraInit();
   netTaskStart();
   webServerStart();
 

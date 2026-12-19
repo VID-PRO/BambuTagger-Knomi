@@ -186,6 +186,8 @@ export interface StatusResponse {
   nowMs: number;
   /** Increments whenever the device has decoded a new print-job preview thumbnail. */
   thumbRev?: number;
+  /** Increments whenever the device has decoded a new live-camera still. */
+  camRev?: number;
 }
 
 export interface WifiNetwork {
