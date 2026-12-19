@@ -7,7 +7,8 @@ KnomiLcd lcd;
 static uint8_t s_brightness = 0;
 static lv_display_t *s_disp = nullptr;
 static uint8_t *s_draw_buf = nullptr;
-static const uint32_t DRAW_BUF_LINES = 60;
+// 40 lines (19.2 KB) keeps the DMA buffer small so mbedTLS has enough internal RAM for TLS handshakes.
+static const uint32_t DRAW_BUF_LINES = 40;
 
 static void flushCb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map) {
   uint32_t w = (uint32_t)(area->x2 - area->x1 + 1);

@@ -6,6 +6,7 @@
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <stdio.h>
 #include <string.h>
@@ -340,17 +341,22 @@ void handleGetConfig() {
 }
 
 void handleLogs() {
+  const size_t maxRecs = 160;
+  // Heap-allocated in PSRAM (21 KB) instead of a static internal-DRAM array.
+  LogRecord *recs = (LogRecord *)heap_caps_malloc(sizeof(LogRecord) * maxRecs, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!recs) recs = (LogRecord *)malloc(sizeof(LogRecord) * maxRecs);
+  if (!recs) return sendError(500, "Nicht genügend Speicher für das Protokoll.");
+  size_t n = logSnapshot(recs, maxRecs);
   JsonDocument doc;
   JsonArray lines = doc["lines"].to<JsonArray>();
-  static LogRecord recs[160];
-  size_t n = logSnapshot(recs, 160);
   for (size_t i = 0; i < n; i++) {
     JsonObject l = lines.add<JsonObject>();
     l["t"] = (double)recs[i].ms / 1000.0;
     char lvl[2] = {recs[i].level, 0};
     l["level"] = lvl;
-    l["msg"] = recs[i].msg;
+    l["msg"] = String(recs[i].msg);  // copy into the JSON pool before freeing recs
   }
+  free(recs);
   sendJson(200, doc);
 }
 

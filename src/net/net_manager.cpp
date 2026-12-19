@@ -28,6 +28,7 @@ uint32_t s_nextStaAttempt = 0;
 bool s_mdnsStarted = false;
 bool s_sntpStarted = false;
 uint32_t s_lastPublish = 0;
+uint32_t s_lastMdnsTry = 0;
 volatile bool s_staDiscEvent = false;
 
 // Arduino's WiFi.status() can keep reporting WL_CONNECTED for a short while
@@ -151,21 +152,14 @@ void netTask(void *) {
 
     // ---- station state machine
     if (s_staTrying && !s_staConnected) {
-      if (WiFi.status() == WL_CONNECTED) {
+      // Wait for association AND a DHCP lease - right after WL_CONNECTED the IP
+      // can still be 0.0.0.0 for a moment, which would break mDNS/socket setup.
+      if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
         s_staConnected = true;
         s_staTrying = false;
         s_staDiscEvent = false;
         IPAddress ip = WiFi.localIP();
         LOG_I("WiFi connected: %s (IP %u.%u.%u.%u, %d dBm)", cfg.wifi.ssid, ip[0], ip[1], ip[2], ip[3], (int)WiFi.RSSI());
-        if (!s_mdnsStarted) {
-          if (MDNS.begin(cfg.wifi.hostname)) {
-            MDNS.addService("http", "tcp", 80);
-            s_mdnsStarted = true;
-            LOG_I("mDNS started: http://%s.local", cfg.wifi.hostname);
-          } else {
-            LOG_W("mDNS could not be started");
-          }
-        }
         if (!s_sntpStarted) {
           configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
           s_sntpStarted = true;
@@ -186,7 +180,7 @@ void netTask(void *) {
       }
     }
 
-    if (s_staConnected && (WiFi.status() != WL_CONNECTED || s_staDiscEvent)) {
+    if (s_staConnected && (WiFi.status() != WL_CONNECTED || s_staDiscEvent || WiFi.localIP() == IPAddress(0, 0, 0, 0))) {
       LOG_W("WiFi connection lost (event=%d, status=%d) - retrying and enabling hotspot fallback", s_staDiscEvent ? 1 : 0, (int)WiFi.status());
       s_staConnected = false;
       s_staTrying = false;
@@ -203,6 +197,20 @@ void netTask(void *) {
       s_staTrying = true;
       s_staStartedAt = now;
       LOG_I("WiFi retry '%s'", cfg.wifi.ssid);
+    }
+
+    // ---- mDNS (retries every few seconds until host name and HTTP service are registered)
+    if (s_staConnected && !s_mdnsStarted && (now - s_lastMdnsTry) > 3000) {
+      s_lastMdnsTry = now;
+      if (MDNS.begin(cfg.wifi.hostname)) {
+        if (MDNS.addService("http", "tcp", 80)) {
+          s_mdnsStarted = true;
+          LOG_I("mDNS started: http://%s.local", cfg.wifi.hostname);
+        } else {
+          MDNS.end();
+          LOG_W("mDNS service registration failed - will retry");
+        }
+      }
     }
 
     // ---- Bambu MQTT client

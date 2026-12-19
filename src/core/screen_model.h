@@ -56,7 +56,7 @@ struct QrBits {
 
 /** Authoritative description of what the round display currently shows. */
 struct ScreenModel {
-  char state[18];
+  char state[24];  // "printer_connecting" is 18 chars + NUL
   char reaction[20];
   bool gif;
   bool busy;

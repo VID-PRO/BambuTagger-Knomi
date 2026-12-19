@@ -1,6 +1,7 @@
 #include "ui.h"
 
 #include <LittleFS.h>
+#include <esp_heap_caps.h>
 #include <lvgl.h>
 #include <math.h>
 #include <string.h>
@@ -103,7 +104,7 @@ lv_obj_t *b_track = nullptr, *b_glow = nullptr, *b_arc = nullptr, *b_logo = null
 // Setup view
 lv_obj_t *s_plate = nullptr, *s_qr_canvas = nullptr, *s_setup_sub = nullptr, *s_setup_footer = nullptr;
 StatusRow s_setup_status;
-uint16_t s_qr_buf[84 * 84];
+uint16_t *s_qr_buf = nullptr;  // 84x84 canvas buffer, allocated in PSRAM (14 KB)
 
 // Sleep view
 lv_obj_t *sl_clock = nullptr, *sl_date = nullptr;
@@ -494,8 +495,12 @@ void buildSetupView(const Palette &pal) {
   lv_obj_set_style_radius(s_plate, 14, 0);
   lv_obj_set_style_bg_color(s_plate, lv_color_hex(0xF5F8F7), 0);
   lv_obj_set_style_bg_opa(s_plate, LV_OPA_COVER, 0);
+  if (!s_qr_buf) {
+    s_qr_buf = (uint16_t *)heap_caps_malloc(84 * 84 * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!s_qr_buf) s_qr_buf = (uint16_t *)malloc(84 * 84 * sizeof(uint16_t));
+  }
   s_qr_canvas = lv_canvas_create(s_vSetup);
-  lv_canvas_set_buffer(s_qr_canvas, s_qr_buf, 84, 84, LV_COLOR_FORMAT_RGB565);
+  if (s_qr_buf) lv_canvas_set_buffer(s_qr_canvas, s_qr_buf, 84, 84, LV_COLOR_FORMAT_RGB565);
   lv_obj_set_pos(s_qr_canvas, 78, 68);
   lv_obj_set_style_border_width(s_qr_canvas, 0, 0);
   lv_obj_set_style_pad_all(s_qr_canvas, 0, 0);
@@ -691,6 +696,7 @@ void refreshBoot(const ScreenModel &m) {
 }
 
 void drawQr(const QrBits &qr) {
+  if (!s_qr_canvas || !s_qr_buf) return;
   lv_canvas_fill_bg(s_qr_canvas, lv_color_hex(0xF5F8F7), LV_OPA_COVER);
   int n = qr.size;
   if (n <= 0) return;
