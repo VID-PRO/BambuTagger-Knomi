@@ -470,7 +470,7 @@ function drawSleep(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeCo
  * Draws the full 240x240 round display content into ctx. The caller must have
  * scaled ctx so that 1 unit == 1 logical display pixel.
  * `thumb` is the current print-job preview image, drawn inside the progress
- * ring only (~50 % opacity, clipped to the ring's inner radius; mirrors the
+ * ring only (~75 % opacity, clipped to the ring's inner radius; mirrors the
  * 200x200 RGB565A8 preview on the device).
  */
 export function drawRoundDisplay(
@@ -486,7 +486,7 @@ export function drawRoundDisplay(
     ctx.beginPath();
     ctx.arc(CX, CY, 93, 0, Math.PI * 2); // inner edge of the progress ring (r 98 +/- 5)
     ctx.clip();
-    ctx.globalAlpha = 128 / 255; // ~50 % opacity, same as the device preview
+    ctx.globalAlpha = 192 / 255; // ~75 % opacity, same as the device preview
     ctx.drawImage(thumb, CX - 100, CY - 100, 200, 200);
     ctx.restore();
   }

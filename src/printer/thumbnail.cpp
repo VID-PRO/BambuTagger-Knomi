@@ -22,7 +22,7 @@ namespace {
 constexpr int THUMB_SIZE = 200;                // preview buffer (square, filled circle of radius THUMB_RADIUS)
 constexpr size_t THUMB_BYTES = (size_t)THUMB_SIZE * THUMB_SIZE * 3;  // RGB565 colour plane + A8 alpha plane
 constexpr float THUMB_RADIUS = 93.0f;          // inner radius of the progress ring (outer 103 - width 10)
-constexpr uint8_t THUMB_ALPHA = 128;           // ~50 % opacity inside the circle, 0 outside
+constexpr uint8_t THUMB_ALPHA = 192;           // ~75 % opacity inside the circle, 0 outside
 constexpr size_t PNG_MAX = 300 * 1024;         // max thumbnail PNG size
 constexpr uint32_t RETRY_MS = 30000;
 
@@ -105,7 +105,7 @@ bool decodePng(const uint8_t *png, size_t len, uint8_t *dst) {
   sprite.deleteSprite();
 
   // Circular alpha mask: the preview is only visible inside the progress ring
-  // (radius = inner edge of the ring), with a soft 1 px edge and ~50 % opacity.
+  // (radius = inner edge of the ring), with a soft 1 px edge and ~75 % opacity.
   uint8_t *alpha = (uint8_t *)dst + (size_t)THUMB_SIZE * THUMB_SIZE * 2;
   const float c = THUMB_SIZE * 0.5f;
   for (int y = 0; y < THUMB_SIZE; y++) {

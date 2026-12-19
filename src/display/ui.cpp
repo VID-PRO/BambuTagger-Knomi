@@ -359,7 +359,7 @@ void setLabelVisible(lv_obj_t *label, bool visible) {
 void buildPrintView(const Palette &pal) {
   s_vPrint = makeView(s_scr);
   // Print-job preview thumbnail: sits behind the progress ring.  The circular
-  // mask and the ~50 % opacity come from the RGB565A8 image's alpha plane, so
+  // mask and the ~75 % opacity come from the RGB565A8 image's alpha plane, so
   // nothing is drawn outside the ring and the object itself is fully opaque.
   p_thumb = lv_image_create(s_vPrint);
   lv_obj_set_size(p_thumb, 200, 200);

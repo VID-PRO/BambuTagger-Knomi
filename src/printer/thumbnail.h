@@ -13,7 +13,7 @@
  * BambuTagger-Console) from PrinterConfig.previewHost (or host when empty),
  * decodes it with LovyanGFX into a 200x200 RGB565A8 buffer (PSRAM, colour +
  * alpha plane) that is only visible inside the progress ring (circular alpha
- * mask, ~50 % opacity) and publishes it through RuntimeState.thumbRev /
+ * mask, ~75 % opacity) and publishes it through RuntimeState.thumbRev /
  * thumbActive.
  */
 void thumbnailInit();
