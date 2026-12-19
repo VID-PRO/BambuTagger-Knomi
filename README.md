@@ -104,6 +104,25 @@ python -m esptool --chip esp32 --port COM5 --baud 460800 \
 
 Nach dem Flashen das USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken, damit die neue Firmware startet. Unter Windows ist für den USB-Seriell-Wandler ggf. der CH340-Treiber nötig. Eine bereits laufende BambuTagger-Knomi-Firmware aktualisierst du bequem per **OTA** in der Web-Oberfläche (Seite *Firmware*).
 
+### Variante C: Factory-Image `BambuTagger-Knomi.bin` aus einem Release
+
+Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagger-Knomi.bin`** (Bootloader + Partitionstabelle + Firmware in einer Datei, geflasht ab Adresse `0x0`). Sie wird automatisch von der GitHub Action *Release Firmware* gebaut und an das Release angehängt.
+
+1. `BambuTagger-Knomi.bin` aus den [Releases](../../releases) herunterladen.
+2. Knomi in den Download-Modus versetzen: BOOT-Taste halten, USB-C-Kabel anstecken, BOOT loslassen.
+3. Factory-Image flashen:
+
+```bash
+python -m esptool --chip esp32 --port COM5 --baud 460800 \
+  --before no-reset --after hard-reset write-flash \
+  --flash-mode dio --flash-freq 80m --flash-size 16MB \
+  0x0 BambuTagger-Knomi.bin
+```
+
+4. USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken.
+
+Das Factory-Image enthält keine WLAN- oder Druckerdaten – nach dem Flashen startet das Knomi im Hotspot-Modus (siehe *Erste Einrichtung*).
+
 ---
 
 ## Erste Einrichtung
@@ -257,6 +276,15 @@ npm run test:e2e -- <ordner-mit-testdateien>   # optionaler End-to-End-Smoke-Tes
 
 ---
 
+## Releases & GitHub Actions
+
+| Workflow | Auslöser | Ergebnis |
+|---|---|---|
+| `.github/workflows/build.yml` | Push / Pull Request | Tests und Build der Web-App sowie der Firmware (Artifacts: `firmware.bin`, `bootloader.bin`, `partitions.bin`) |
+| `.github/workflows/release.yml` | Neues Release (*published*) oder manuell | Baut das Factory-Image **`BambuTagger-Knomi.bin`** (flashbar ab `0x0`, ca. 1,8 MB) und hängt es an das Release an; bei manuellem Start steht es als Workflow-Artifact bereit |
+
+**Neues Release veröffentlichen:** GitHub → *Releases* → *Draft a new release* → Tag setzen (z. B. `v1.0.1`) → *Publish release*. Die Action *Release Firmware* startet automatisch, baut die Firmware aus dem Tag inklusive Web-App und lädt `BambuTagger-Knomi.bin` als Release-Asset hoch (`gh release upload ... --clobber`, also auch bei erneutem Lauf sicher ersetzbar).
+
 ## Projektstruktur
 
 ```
@@ -267,6 +295,9 @@ BambuTagger-Knomi/
 ├─ partitions.csv            Partitionstabelle (identisch zur Stock-Firmware)
 ├─ platformio.ini            Build-Konfiguration
 ├─ shared/ui-spec.json       Single Source of Truth: Designs, Reaktionen, Grenzwerte
+├─ .github/workflows/
+│  ├─ build.yml              CI: Web-Tests + Firmware-Build (Push/PR)
+│  └─ release.yml            Release: Factory-Image BambuTagger-Knomi.bin bauen & anhängen
 ├─ scripts/
 │  ├─ gen_ui_spec.py         ui-spec.json -> include/ui_spec.h + web/src/generated/uiSpec.ts
 │  ├─ gen_fonts.mjs          Poppins -> LVGL-Fonts (src/fonts/*.c)

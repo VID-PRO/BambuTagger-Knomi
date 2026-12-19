@@ -1,0 +1,77 @@
+name: Release Firmware
+
+# Builds the firmware as a single factory image (BambuTagger-Knomi.bin, flash at 0x0)
+# and attaches it to every newly published GitHub release.
+# Can also be started manually (Actions -> Release Firmware -> Run workflow); the
+# factory image is then available as a workflow artifact.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  factory-image:
+    name: Build BambuTagger-Knomi.bin (factory image)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build tools
+        run: pip install "platformio>=6.2" pillow "esptool>=5"
+
+      - name: Build web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Regenerate shared UI spec, logo and embedded web assets
+        run: |
+          python scripts/gen_ui_spec.py
+          python scripts/gen_logo.py
+          python scripts/embed_web.py
+
+      - name: Build firmware
+        run: pio run -e panda_knomi
+
+      - name: Create factory image (flash at 0x0)
+        run: |
+          mkdir -p dist
+          python -m esptool --chip esp32 merge-bin \
+            -o dist/BambuTagger-Knomi.bin \
+            --flash-mode dio --flash-freq 80m --flash-size 16MB \
+            0x1000  .pio/build/panda_knomi/bootloader.bin \
+            0x8000  .pio/build/panda_knomi/partitions.bin \
+            0x10000 .pio/build/panda_knomi/firmware.bin
+          ls -l dist/BambuTagger-Knomi.bin
+          sha256sum dist/BambuTagger-Knomi.bin
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BambuTagger-Knomi-factory-image
+          path: dist/BambuTagger-Knomi.bin
+          if-no-files-found: error
+
+      - name: Attach factory image to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/BambuTagger-Knomi.bin --clobber
