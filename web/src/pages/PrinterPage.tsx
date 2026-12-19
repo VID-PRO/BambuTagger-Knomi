@@ -14,6 +14,7 @@ export function PrinterPage() {
   const [host, setHost] = useState('');
   const [serial, setSerial] = useState('');
   const [name, setName] = useState('');
+  const [previewHost, setPreviewHost] = useState('');
   const [code, setCode] = useState('');
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -26,7 +27,8 @@ export function PrinterPage() {
     setHost(cfg.host);
     setSerial(cfg.serial);
     setName(cfg.name);
-  }, [cfg?.host, cfg?.serial, cfg?.name]);
+    setPreviewHost(cfg.previewHost ?? '');
+  }, [cfg?.host, cfg?.serial, cfg?.name, cfg?.previewHost]);
 
   if (!s || !cfg) return <PageLoading />;
   const p = s.printer;
@@ -40,7 +42,12 @@ export function PrinterPage() {
     if (!host.trim() || !serial.trim()) return;
     setSaving(true);
     try {
-      const payload: Parameters<typeof k.updatePrinter>[0] = { host: host.trim(), serial: serial.trim(), name: name.trim() };
+      const payload: Parameters<typeof k.updatePrinter>[0] = {
+        host: host.trim(),
+        serial: serial.trim(),
+        name: name.trim(),
+        previewHost: previewHost.trim(),
+      };
       if (code.trim()) payload.accessCode = code.trim();
       await k.updatePrinter(payload);
       setCode('');
@@ -178,6 +185,15 @@ export function PrinterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               hint="Wird auf dem Display im Bereitschaftsmodus angezeigt."
+            />
+            <TextField
+              label="Vorschau-IP (optional)"
+              placeholder="z. B. 192.168.1.50"
+              value={previewHost}
+              onChange={(e) => setPreviewHost(e.target.value)}
+              hint="Direkte IP des Druckers für das Vorschaubild im Hintergrund der Druckt-Ansicht. Leer lassen, wenn das Knomi direkt mit dem Drucker spricht; bei Gateway/Bifrost hier die Drucker-IP eintragen."
+              autoComplete="off"
+              spellCheck={false}
             />
           </div>
           <div className="hero-actions">

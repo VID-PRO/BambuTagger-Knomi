@@ -126,8 +126,11 @@ static void sanitizeConfig(AppConfig &cfg) {
   p.serial[sizeof(p.serial) - 1] = '\0';
   p.accessCode[sizeof(p.accessCode) - 1] = '\0';
   p.name[sizeof(p.name) - 1] = '\0';
+  p.previewHost[sizeof(p.previewHost) - 1] = '\0';
   char *h = trimInPlace(p.host);
   if (h != p.host) memmove(p.host, h, strlen(h) + 1);
+  char *ph = trimInPlace(p.previewHost);
+  if (ph != p.previewHost) memmove(p.previewHost, ph, strlen(ph) + 1);
 }
 
 void configDefaults(AppConfig &cfg) {
@@ -185,6 +188,7 @@ bool configSave(const AppConfig &cfg) {
   p["serial"] = cfg.printer.serial;
   p["accessCode"] = cfg.printer.accessCode;
   p["name"] = cfg.printer.name;
+  p["previewHost"] = cfg.printer.previewHost;
 
   String out;
   serializeJson(doc, out);
@@ -240,6 +244,7 @@ void configLoad(AppConfig &cfg) {
     if (p["serial"].is<const char *>()) copyStr(c.serial, sizeof(c.serial), p["serial"]);
     if (p["accessCode"].is<const char *>()) copyStr(c.accessCode, sizeof(c.accessCode), p["accessCode"]);
     if (p["name"].is<const char *>()) copyStr(c.name, sizeof(c.name), p["name"]);
+    if (p["previewHost"].is<const char *>()) copyStr(c.previewHost, sizeof(c.previewHost), p["previewHost"]);
   }
   sanitizeConfig(cfg);
 }

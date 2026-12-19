@@ -8,6 +8,7 @@
 
 #include "logbuf.h"
 #include "printer/bambu_client.h"
+#include "printer/thumbnail.h"
 #include "state.h"
 
 namespace {
@@ -30,6 +31,7 @@ bool s_sntpStarted = false;
 uint32_t s_lastPublish = 0;
 uint32_t s_lastMdnsTry = 0;
 volatile bool s_staDiscEvent = false;
+PrinterStatus s_curStatus{};
 
 // Arduino's WiFi.status() can keep reporting WL_CONNECTED for a short while
 // after the AP kicked us (e.g. AUTH_EXPIRE on weak signal). The disconnect
@@ -217,6 +219,10 @@ void netTask(void *) {
     s_bambu.loop(s_staConnected, now);
     PrinterStatus newStatus;
     bool statusChanged = s_bambu.takeStatus(newStatus);
+    if (statusChanged) s_curStatus = newStatus;
+
+    // ---- print-job preview thumbnail (semi-transparent background on the display)
+    thumbnailService(now, s_staConnected && s_bambu.connected(), cfg.printer, s_curStatus);
 
     // ---- queued printer commands from the web UI
     if (cmdSeq != s_handledCmdSeq) {

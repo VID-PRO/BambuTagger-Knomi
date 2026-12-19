@@ -13,6 +13,8 @@ interface RoundDisplayProps {
   gifSrc?: string | null;
   /** Native GIF dimensions so smaller GIFs are not stretched (device draws 1:1). */
   gifDims?: { w: number; h: number } | null;
+  /** Print-job preview thumbnail (device: /api/thumbnail.png?rev=N), drawn dimmed behind the ring. */
+  thumbSrc?: string | null;
   className?: string;
   title?: string;
 }
@@ -22,13 +24,15 @@ interface RoundDisplayProps {
  * firmware. If a custom GIF reaction is currently shown, the GIF is overlaid
  * on a black display background just like on the device.
  */
-export function RoundDisplay({ model, theme, size = 280, fps = 30, gifSrc, gifDims, className, title }: RoundDisplayProps) {
+export function RoundDisplay({ model, theme, size = 280, fps = 30, gifSrc, gifDims, thumbSrc, className, title }: RoundDisplayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modelRef = useRef(model);
   const themeRef = useRef(theme);
   const gifRef = useRef<string | null>(null);
+  const thumbRef = useRef<HTMLImageElement | null>(null);
   const [fontsReady, setFontsReady] = useState(false);
   const [gifError, setGifError] = useState(false);
+  const [thumbTick, setThumbTick] = useState(0);
 
   modelRef.current = model;
   themeRef.current = theme;
@@ -43,6 +47,30 @@ export function RoundDisplay({ model, theme, size = 280, fps = 30, gifSrc, gifDi
   useEffect(() => {
     onDisplayLogoReady(() => setFontsReady((v) => !v));
   }, []);
+
+  useEffect(() => {
+    if (!thumbSrc) {
+      thumbRef.current = null;
+      setThumbTick((v) => v + 1);
+      return;
+    }
+    let alive = true;
+    const img = new Image();
+    img.onload = () => {
+      if (!alive) return;
+      thumbRef.current = img;
+      setThumbTick((v) => v + 1);
+    };
+    img.onerror = () => {
+      if (!alive) return;
+      thumbRef.current = null;
+      setThumbTick((v) => v + 1);
+    };
+    img.src = thumbSrc;
+    return () => {
+      alive = false;
+    };
+  }, [thumbSrc]);
 
   useEffect(() => {
     let alive = true;
@@ -86,7 +114,7 @@ export function RoundDisplay({ model, theme, size = 280, fps = 30, gifSrc, gifDi
         ctx.arc(120, 120, 120, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        drawRoundDisplay(ctx, modelRef.current, themeRef.current, performance.now());
+        drawRoundDisplay(ctx, modelRef.current, themeRef.current, performance.now(), thumbRef.current);
       }
     };
     raf = requestAnimationFrame(frame);
@@ -94,7 +122,7 @@ export function RoundDisplay({ model, theme, size = 280, fps = 30, gifSrc, gifDi
       stopped = true;
       cancelAnimationFrame(raf);
     };
-  }, [size, fps, fontsReady]);
+  }, [size, fps, fontsReady, thumbTick]);
 
   const gifStyle =
     gifDims && gifDims.w > 0 && gifDims.h > 0

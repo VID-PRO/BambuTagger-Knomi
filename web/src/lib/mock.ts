@@ -42,7 +42,7 @@ const defaultDisplay: DisplayConfig = {
 function demoConfig(): ConfigResponse {
   return {
     display: { ...defaultDisplay },
-    printer: { host: '192.168.1.50', serial: '01S00C123456789', name: 'X1 Carbon', accessCodeSet: true },
+    printer: { host: '192.168.1.50', serial: '01S00C123456789', name: 'X1 Carbon', previewHost: '', accessCodeSet: true },
     wifi: {
       ssid: 'Werkstatt-WLAN',
       passSet: true,
@@ -58,7 +58,7 @@ function demoConfig(): ConfigResponse {
 function freshConfig(): ConfigResponse {
   return {
     display: { ...defaultDisplay },
-    printer: { host: '', serial: '', name: '', accessCodeSet: false },
+    printer: { host: '', serial: '', name: '', previewHost: '', accessCodeSet: false },
     wifi: {
       ssid: '',
       passSet: false,
@@ -412,6 +412,7 @@ export class MockBackend implements Backend {
       ota: { active: false, progress: 0, error: '' },
       preview: this.forced,
       nowMs: now,
+      thumbRev: 0,
     };
   }
 
@@ -438,6 +439,7 @@ export class MockBackend implements Backend {
     pc.host = update.host.trim();
     pc.serial = update.serial.trim().toUpperCase();
     pc.name = update.name.trim();
+    if (update.previewHost !== undefined) pc.previewHost = update.previewHost.trim();
     if (update.accessCode && update.accessCode.trim().length > 0) {
       this.accessCode = update.accessCode.trim();
       pc.accessCodeSet = true;

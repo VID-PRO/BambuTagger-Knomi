@@ -170,8 +170,8 @@ function drawTempRow(ctx: CanvasRenderingContext2D, pairs: { label: string; valu
   ctx.textAlign = 'left';
   const parts: { text: string; font: string; color: string; gapAfter: number }[] = [];
   items.forEach((p, i) => {
-    parts.push({ text: p.label, font: `500 9.5px ${FONT}`, color: theme.muted, gapAfter: 4 });
-    parts.push({ text: p.value, font: `600 12px ${FONT}`, color: theme.text, gapAfter: i < items.length - 1 ? 14 : 0 });
+    parts.push({ text: p.label, font: `500 9.5px ${FONT}`, color: theme.muted, gapAfter: 3 });
+    parts.push({ text: p.value, font: `600 12px ${FONT}`, color: theme.text, gapAfter: i < items.length - 1 ? 10 : 0 });
   });
   let total = 0;
   const widths = parts.map((p) => {
@@ -281,7 +281,7 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
         { label: 'Nozzle', value: m.nozzle },
         { label: 'Bed', value: m.bed },
       ],
-      187,
+      181,
       theme,
     );
   }
@@ -301,7 +301,7 @@ function drawPrepare(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: Theme
         { label: 'Nozzle', value: m.nozzle },
         { label: 'Bed', value: m.bed },
       ],
-      187,
+      181,
       theme,
     );
   }
@@ -471,9 +471,27 @@ function drawSleep(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeCo
 /**
  * Draws the full 240x240 round display content into ctx. The caller must have
  * scaled ctx so that 1 unit == 1 logical display pixel.
+ * `thumb` is the current print-job preview image, drawn inside the progress
+ * ring only (~50 % opacity, clipped to the ring's inner radius; mirrors the
+ * 200x200 RGB565A8 preview on the device).
  */
-export function drawRoundDisplay(ctx: CanvasRenderingContext2D, model: ScreenModel, theme: ThemeColors, timeMs: number) {
+export function drawRoundDisplay(
+  ctx: CanvasRenderingContext2D,
+  model: ScreenModel,
+  theme: ThemeColors,
+  timeMs: number,
+  thumb?: HTMLImageElement | null,
+) {
   drawBackdrop(ctx, theme);
+  if (thumb && (model.state === 'printing' || model.state === 'paused' || model.state === 'finished')) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(CX, CY, 93, 0, Math.PI * 2); // inner edge of the progress ring (r 98 +/- 5)
+    ctx.clip();
+    ctx.globalAlpha = 128 / 255; // ~50 % opacity, same as the device preview
+    ctx.drawImage(thumb, CX - 100, CY - 100, 200, 200);
+    ctx.restore();
+  }
   switch (model.state) {
     case 'printing':
     case 'paused':

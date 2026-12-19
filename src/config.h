@@ -2,6 +2,10 @@
 #include <Arduino.h>
 #include <stdint.h>
 
+// Bambu Lab local protocol constants (also used by the FTPS thumbnail client)
+#define BAMBU_FTP_PORT 990
+#define BAMBU_MQTT_USER "bblp"
+
 enum ReactionMode : uint8_t {
   REACTION_ALTERNATE = 0,
   REACTION_GIF = 1,
@@ -34,10 +38,11 @@ struct WifiConfig {
 };
 
 struct PrinterConfig {
-  char host[40];
+  char host[40];         // MQTT host (printer IP or a gateway/bridge such as Panda Bifrost)
   char serial[32];
   char accessCode[33];
   char name[24];
+  char previewHost[40];  // optional direct printer IP for the print preview thumbnail (empty = same as host)
 };
 
 struct AppConfig {

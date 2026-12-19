@@ -118,6 +118,7 @@ void fillConfigJson(const AppConfig &cfg, JsonDocument &doc) {
   p["host"] = cfg.printer.host;
   p["serial"] = cfg.printer.serial;
   p["name"] = cfg.printer.name;
+  p["previewHost"] = cfg.printer.previewHost;
   p["accessCodeSet"] = cfg.printer.accessCode[0] != '\0';
 
   JsonObject w = root["wifi"].to<JsonObject>();
@@ -172,6 +173,7 @@ void fillStatusJson(JsonDocument &doc) {
   char otaErr[96];
   char forced[24];
   ScreenModel screen;
+  uint32_t thumbRev;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -186,6 +188,7 @@ void fillStatusJson(JsonDocument &doc) {
     strlcpy(otaErr, s.otaError, sizeof(otaErr));
     strlcpy(forced, s.forced, sizeof(forced));
     screen = s.screen;
+    thumbRev = s.thumbRev;
   }
 
   JsonObject root = doc.to<JsonObject>();
@@ -294,6 +297,7 @@ void fillStatusJson(JsonDocument &doc) {
 
   root["preview"] = forced[0] ? forced : nullptr;
   root["nowMs"] = millis();
+  root["thumbRev"] = thumbRev;
 
   sendJson(200, doc);
 }
@@ -430,9 +434,11 @@ void handlePutPrinter() {
   const char *serial = body["serial"] | "";
   const char *name = body["name"] | "";
   const char *code = body["accessCode"] | "";
+  const char *previewHost = body["previewHost"] | "";
 
   if (host[0] == '\0') return sendError(400, "Bitte IP-Adresse oder Hostname angeben.");
   if (strlen(host) >= 40 || strchr(host, ' ') != nullptr) return sendError(400, "Ungültiger Hostname / ungültige IP-Adresse.");
+  if (strlen(previewHost) >= 40 || strchr(previewHost, ' ') != nullptr) return sendError(400, "Ungültige Vorschau-IP-Adresse.");
   if (serial[0] == '\0') return sendError(400, "Bitte die Seriennummer des Druckers angeben.");
   if (strlen(serial) >= 32) return sendError(400, "Seriennummer ist zu lang.");
   if (strlen(name) >= 24) return sendError(400, "Anzeigename ist zu lang (max. 23 Zeichen).");
@@ -446,6 +452,7 @@ void handlePutPrinter() {
     if (*p >= 'a' && *p <= 'z') *p = (char)(*p - 'a' + 'A');
   }
   strlcpy(cfg.printer.name, name, sizeof(cfg.printer.name));
+  if (body["previewHost"].is<const char *>()) strlcpy(cfg.printer.previewHost, previewHost, sizeof(cfg.printer.previewHost));
   if (code[0] != '\0') strlcpy(cfg.printer.accessCode, code, sizeof(cfg.printer.accessCode));
   configSanitize(cfg);
   configSave(cfg);
@@ -719,6 +726,17 @@ void handleGifGet(int idx) {
   addCommonHeaders();
   server.sendHeader("Cache-Control", "no-store");
   server.streamFile(f, "image/gif");
+  f.close();
+}
+
+// Print-job preview PNG (last thumbnail downloaded via FTPS by the thumbnail task)
+void handleThumbGet() {
+  if (!LittleFS.exists("/thumb.png")) return sendError(404, "Keine Vorschau vorhanden.");
+  File f = LittleFS.open("/thumb.png", "r");
+  if (!f) return sendError(404, "Keine Vorschau vorhanden.");
+  addCommonHeaders();
+  server.sendHeader("Cache-Control", "no-store");
+  server.streamFile(f, "image/png");
   f.close();
 }
 
@@ -1105,6 +1123,7 @@ void setupRoutes() {
   server.on("/api/printer/scan", HTTP_POST, handlePrinterScan);
   server.on("/api/printer/command", HTTP_POST, handlePrinterCommand);
   server.on("/api/preview", HTTP_POST, handlePreview);
+  server.on("/api/thumbnail.png", HTTP_GET, handleThumbGet);
 
   server.on("/api/system/reboot", HTTP_POST, handleReboot);
   server.on("/api/system/reset", HTTP_POST, handleReset);

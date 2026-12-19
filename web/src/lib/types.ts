@@ -67,6 +67,8 @@ export interface PrinterPublicConfig {
   host: string;
   serial: string;
   name: string;
+  /** Optional direct printer IP for the print preview thumbnail (empty = same as host). */
+  previewHost: string;
   accessCodeSet: boolean;
 }
 
@@ -182,6 +184,8 @@ export interface StatusResponse {
   ota: { active: boolean; progress: number; error: string };
   preview: string | null;
   nowMs: number;
+  /** Increments whenever the device has decoded a new print-job preview thumbnail. */
+  thumbRev?: number;
 }
 
 export interface WifiNetwork {
@@ -205,6 +209,7 @@ export interface PrinterUpdate {
   serial: string;
   name: string;
   accessCode?: string;
+  previewHost?: string;
 }
 
 export interface WifiUpdate {

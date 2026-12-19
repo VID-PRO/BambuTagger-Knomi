@@ -23,6 +23,27 @@ static void urlDecode(const char *src, char *dst, size_t dstLen) {
   dst[i] = '\0';
 }
 
+// Plate number fallback: the on-printer gcode path or job name often contains
+// "plate_<N>" (e.g. ".../Metadata/plate_4.gcode" or "MyJob_plate_4").
+static uint16_t parsePlateFrom(const char *s) {
+  if (!s) return 0;
+  const char *best = nullptr;
+  for (const char *p = s; *p; p++) {
+    if ((*p == 'p' || *p == 'P') && (p[1] == 'l' || p[1] == 'L') && (p[2] == 'a' || p[2] == 'A') &&
+        (p[3] == 't' || p[3] == 'T') && (p[4] == 'e' || p[4] == 'E') && p[5] == '_') {
+      best = p + 6;
+    }
+  }
+  if (!best) return 0;
+  uint32_t n = 0;
+  while (*best >= '0' && *best <= '9') {
+    n = n * 10 + (uint32_t)(*best - '0');
+    if (n > 65535) break;
+    best++;
+  }
+  return (n > 0 && n <= 65535) ? (uint16_t)n : 0;
+}
+
 BambuClient::BambuClient() {
   _mqtt.setCallback([this](char *topic, uint8_t *payload, unsigned int len) { this->onMessage(topic, payload, len); });
 }
@@ -268,6 +289,20 @@ void BambuClient::handlePayload(const uint8_t *payload, size_t len) {
   if (print["subtask_name"].is<const char *>()) {
     const char *jn = print["subtask_name"];
     if (jn && jn[0]) urlDecode(jn, st.job, sizeof(st.job));
+  }
+  if (print["gcode_file"].is<const char *>()) {
+    const char *gf = print["gcode_file"];
+    if (gf && gf[0]) urlDecode(gf, st.gcodeFile, sizeof(st.gcodeFile));
+  }
+  {
+    uint16_t pn = 0;
+    if (print["plate_num"].is<int>()) {
+      int v = print["plate_num"].as<int>();
+      if (v > 0 && v <= 65535) pn = (uint16_t)v;
+    }
+    if (pn == 0) pn = parsePlateFrom(st.gcodeFile);
+    if (pn == 0) pn = parsePlateFrom(st.job);
+    if (pn > 0) st.plateNum = pn;
   }
 
   if (print["nozzle_temper"].is<float>()) st.nozzle = print["nozzle_temper"].as<float>();

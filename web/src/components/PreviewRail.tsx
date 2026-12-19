@@ -62,6 +62,8 @@ export function PreviewStage({ size = 292, fps = 30 }: { size?: number; fps?: nu
       </div>
     );
   }
+  const thumbRev = k.status?.thumbRev ?? 0;
+  const thumbSrc = thumbRev > 0 && k.backend ? `${k.backend.baseUrl}/api/thumbnail.png?rev=${thumbRev}` : null;
   return (
     <div className="bezel" style={{ width: size + 26, height: size + 26 }}>
       <RoundDisplay
@@ -71,6 +73,7 @@ export function PreviewStage({ size = 292, fps = 30 }: { size?: number; fps?: nu
         fps={fps}
         gifSrc={k.gifSrc}
         gifDims={override ? { w: override.width, h: override.height } : null}
+        thumbSrc={thumbSrc}
       />
     </div>
   );

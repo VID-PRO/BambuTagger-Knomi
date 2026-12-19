@@ -23,6 +23,7 @@ Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagge
 | Bereich | Details |
 |---|---|
 | **Modernes Vektor-UI** | 6 Designs (Mint, Aurora, Ember, Violet, Bambu Green, Mono), eigene Akzentfarbe, Uhr, Temperaturen, Auftragsname, 180°-Drehung, Helligkeit und Ruhemodus – gestochen scharf auf dem 240 × 240 runden Display gerendert |
+| **Druckjob-Vorschau im Hintergrund** | In der "Druckt"-Ansicht wird das Vorschaubild des aktuellen Druckauftrags (Plate-Preview) halbtransparent (ca. 50 % Deckkraft) ausschließlich innerhalb des Fortschrittsrings angezeigt - der Bereich außerhalb des Rings bleibt transparent. Das Bild wird direkt vom Drucker geladen (LAN-HTTP `/i1/get_preview.png` oder FTPS Port 990, wie bei Bambu Studio) und erscheint ebenso in der Web-Live-Vorschau |
 | **16 Reaktionsplätze** | Jeder Zustand (Bereit, Vorbereitung, Düse heizen, Druckbett heizen, Referenzieren, Nivellieren, Düse reinigen, Kalibrierung, Filamentwechsel/-laden/-entladen, Kammer kühlen, Druckt, Pausiert, Fertig, Fehlgeschlagen) hat eine integrierte, animierte Vektor-Reaktion |
 | **Eigene GIFs** | Jede Reaktion lässt sich durch ein eigenes GIF ersetzen: auswählen, **vor dem Anwenden ansehen**, verwenden oder jederzeit auf die integrierte Reaktion zurücksetzen. Prüfung im Browser **und** auf dem Gerät (GIF-Header, max. 240 × 240 px, 1,5 MB pro GIF, 3 MB gesamt) |
 | **Live-Vorschau** | Die Web-Oberfläche spiegelt das echte Display in Echtzeit. Jeder Zustand kann per Klick auf dem Gerät getestet werden („Auf Display testen“) |
@@ -148,7 +149,7 @@ Fällt das Heim-WLAN aus oder sind die Zugangsdaten falsch, öffnet das Knomi au
 | **Übersicht** | Live-Status (Fortschritt, Restzeit, Schicht, Düse, Bett, Kammer, Tempo, Signal, HMS-Meldungen), AMS-Filamente, Pause / Fortsetzen / Abbrechen, Design-Schnellwechsel, Helligkeit; im Demo-Modus eine Live-Simulation |
 | **Reaktionen** | Anzeigemodus (Reaktion & Status abwechseln / Nur Reaktion / Nur Statusanzeige), Wechselintervall, Speicherbelegung, Galerie aller 16 Reaktionsplätze und das Reaktions-Studio zum Hochladen und Vorschauen eigener GIFs |
 | **Design** | 6 Farbwelten, eigene Akzentfarbe, Helligkeit, Drehung 0°/180°, Uhr/24h, Temperaturen, Auftragsname, Zeitzone, Ruhemodus |
-| **Drucker** | Verbindungsstatus, SSDP-Netzwerkscan, manuelle Eingabe von IP, Seriennummer, Zugangscode und Anzeigename, Hilfe zur Code-Findung |
+| **Drucker** | Verbindungsstatus, SSDP-Netzwerkscan, manuelle Eingabe von IP, Seriennummer, Zugangscode, Anzeigename und optionaler **Vorschau-IP** (direkte Drucker-IP für das Hintergrund-Vorschaubild, z. B. wenn das Knomi über ein Gateway wie Panda Bifrost mit dem Drucker spricht), Hilfe zur Code-Findung |
 | **Netzwerk** | WLAN-Scan und -Wechsel, Hostname, Hotspot-Einstellungen (immer aktiv, SSID, Passwort, IP), aktuelle IP/mDNS-Infos |
 | **Firmware** | Version, Speicherverbrauch, OTA-Upload mit Fortschritt, Systemprotokoll, Neustart, Werkseinstellungen |
 
@@ -226,6 +227,7 @@ Alle Endpunkte liegen unter `/api/` und senden CORS-Header (`Access-Control-Allo
 | `POST /api/printer/scan` | Bambu-SSDP-Scan im LAN |
 | `POST /api/printer/command` | `pause`, `resume`, `stop` |
 | `POST /api/preview` | `{ "state": "printing" \| … \| null }` – Vorschauzustand auf dem Display |
+| `GET /api/thumbnail.png` | Zuletzt geladenes Druckjob-Vorschaubild (PNG, für die Web-Vorschau) |
 | `GET /api/reactions/<slot>.gif` | Gespeichertes GIF eines Reaktionsplatzes |
 | `POST /api/reactions/<slot>` | GIF-Upload (multipart, Feld `file`) |
 | `DELETE /api/reactions/<slot>` | Eigene Reaktion zurücksetzen |

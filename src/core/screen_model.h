@@ -39,6 +39,8 @@ struct PrinterStatus {
   int layerCur;
   int layerTotal;
   char job[96];
+  char gcodeFile[128];
+  uint16_t plateNum;
   float nozzle, nozzleTarget, bed, bedTarget, chamber;
   int speedPct;
   int wifiSignal;

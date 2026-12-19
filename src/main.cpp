@@ -8,6 +8,7 @@
 #include "logbuf.h"
 #include "net/net_manager.h"
 #include "net/web_server.h"
+#include "printer/thumbnail.h"
 #include "state.h"
 #include "storage/storage.h"
 #include "version.h"
@@ -42,6 +43,7 @@ void setup() {
   WiFi.setSleep(false);
 
   uiInit();
+  thumbnailInit();
   netTaskStart();
   webServerStart();
 

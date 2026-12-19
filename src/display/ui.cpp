@@ -12,6 +12,7 @@
 #include "display.h"
 #include "logo_img.h"
 #include "logbuf.h"
+#include "printer/thumbnail.h"
 #include "state.h"
 #include "storage/storage.h"
 #include "version.h"
@@ -64,6 +65,7 @@ lv_obj_t *s_vSetup = nullptr, *s_vSleep = nullptr, *s_vGif = nullptr;
 lv_obj_t *s_currentView = nullptr;
 
 // Print view
+lv_obj_t *p_thumb = nullptr;  // job preview image, semi-transparent behind the ring
 lv_obj_t *p_glow = nullptr, *p_track = nullptr, *p_arc = nullptr, *p_dots[3] = {nullptr, nullptr, nullptr};
 lv_obj_t *p_job = nullptr, *p_eta = nullptr, *p_layer = nullptr;
 StatusRow p_status;
@@ -136,6 +138,7 @@ bool s_buttonDown = false;
 uint32_t s_buttonDownAt = 0;
 bool s_resetFired = false;
 const char *s_renderedViewState = "";
+uint32_t s_thumbRev = 0xFFFFFFFF;
 
 // ---------------------------------------------------------------- helpers
 
@@ -209,15 +212,21 @@ lv_obj_t *makeCircle(lv_obj_t *parent, int diameter, int borderW, lv_color_t col
   return o;
 }
 
-/** Arc whose centerline radius is diameter / 2 (LVGL draws the stroke around the radius). */
+/** Arc whose CENTERLINE radius is diameter / 2 (same convention as the web
+ *  preview).  LVGL 9 treats the arc radius as the OUTER radius and draws the
+ *  stroke from (radius - width) to radius, so the widget is enlarged by
+ *  `width`: radius = (diameter + width) / 2 -> stroke spans diameter/2 +/- width/2. */
 lv_obj_t *makeArc(lv_obj_t *parent, int diameter, int width, lv_color_t color, lv_opa_t opa = LV_OPA_COVER, int yOff = 0) {
   lv_obj_t *a = lv_arc_create(parent);
-  lv_obj_set_size(a, diameter, diameter);
+  lv_obj_set_size(a, diameter + width, diameter + width);
   lv_obj_align(a, LV_ALIGN_CENTER, 0, yOff);
   lv_obj_set_style_bg_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
   lv_obj_set_style_border_width(a, 0, LV_PART_MAIN);
   lv_obj_set_style_outline_width(a, 0, 0);
   lv_obj_set_style_pad_all(a, 0, LV_PART_MAIN);
+  // Without this the indicator radius is reduced by any theme padding and no
+  // longer sits exactly on the track ring.
+  lv_obj_set_style_pad_all(a, 0, LV_PART_INDICATOR);
   lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_MAIN);
   lv_obj_set_style_arc_width(a, width, LV_PART_INDICATOR);
   lv_obj_set_style_arc_color(a, color, LV_PART_INDICATOR);
@@ -321,10 +330,10 @@ TempRow makeTempRow(lv_obj_t *parent, int centerY, const Palette &pal) {
   lv_obj_align(t.row, LV_ALIGN_TOP_MID, 0, centerY - 10);
   lv_obj_set_flex_flow(t.row, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(t.row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_column(t.row, 4, 0);
+  lv_obj_set_style_pad_column(t.row, 3, 0);
   t.nLabel = makeAutoLabel(t.row, &poppins_10, pal.muted, "Nozzle");
   t.nVal = makeAutoLabel(t.row, &poppins_12, pal.text, "");
-  makeBase(t.row, 8, 4);
+  makeBase(t.row, 6, 4);
   t.bLabel = makeAutoLabel(t.row, &poppins_10, pal.muted, "Bed");
   t.bVal = makeAutoLabel(t.row, &poppins_12, pal.text, "");
   return t;
@@ -349,6 +358,18 @@ void setLabelVisible(lv_obj_t *label, bool visible) {
 
 void buildPrintView(const Palette &pal) {
   s_vPrint = makeView(s_scr);
+  // Print-job preview thumbnail: sits behind the progress ring.  The circular
+  // mask and the ~50 % opacity come from the RGB565A8 image's alpha plane, so
+  // nothing is drawn outside the ring and the object itself is fully opaque.
+  p_thumb = lv_image_create(s_vPrint);
+  lv_obj_set_size(p_thumb, 200, 200);
+  lv_obj_center(p_thumb);
+  lv_obj_set_style_opa(p_thumb, LV_OPA_COVER, 0);
+  lv_obj_set_style_bg_opa(p_thumb, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_border_width(p_thumb, 0, 0);
+  lv_obj_remove_flag(p_thumb, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(p_thumb, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
   p_glow = makeArc(s_vPrint, 196, 24, pal.accent, 28);
   p_track = makeCircle(s_vPrint, 206, 10, pal.track);
   p_arc = makeArc(s_vPrint, 196, 10, pal.accent);
@@ -364,7 +385,9 @@ void buildPrintView(const Palette &pal) {
   labelCenterAt(p_eta, 148);
   p_layer = makeLabel(s_vPrint, &poppins_10, pal.muted, 176);
   labelCenterAt(p_layer, 164);
-  p_temps = makeTempRow(s_vPrint, 187, pal);
+  // Close to the ring's bottom the inner chord is narrower - keep the row compact
+  // and slightly higher (y=181) so it never touches the progress ring.
+  p_temps = makeTempRow(s_vPrint, 181, pal);
 }
 
 void buildPrepareView(const Palette &pal) {
@@ -380,7 +403,7 @@ void buildPrepareView(const Palette &pal) {
   labelCenterAt(q_title, 115);
   q_subtitle = makeLabel(s_vPrepare, &poppins_10, pal.muted, 178);
   labelCenterAt(q_subtitle, 136);
-  q_temps = makeTempRow(s_vPrepare, 187, pal);
+  q_temps = makeTempRow(s_vPrepare, 181, pal);
 }
 
 void buildErrorView(const Palette &pal) {
@@ -954,6 +977,7 @@ void uiInit() {
   s_lastActivityMs = millis();
   s_lastBuildMs = 0;
   s_bootUntil = millis() + KNOMI_BOOT_SPLASH_MS;
+  s_thumbRev = 0xFFFFFFFF;
   s_lastSig[0] = '\0';
   s_timelineKey[0] = '\0';
   screenModelInit(s_model);
@@ -1000,6 +1024,8 @@ void uiLoop() {
   char forced[24];
   bool otaActive = false;
   uint8_t otaPct = 0;
+  uint32_t thumbRev = 0;
+  uint8_t thumbActive = 0;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -1011,6 +1037,8 @@ void uiLoop() {
     strlcpy(forced, s.forced, sizeof(forced));
     otaActive = s.otaActive;
     otaPct = s.otaProgress;
+    thumbRev = s.thumbRev;
+    thumbActive = s.thumbActive;
   }
 
   // --- rebuild UI when theme or accent changed
@@ -1022,6 +1050,7 @@ void uiLoop() {
     strlcpy(s_themeKey, key, sizeof(s_themeKey));
     s_lastBuildMs = 0;
     s_lastActivityMs = now;
+    s_thumbRev = 0xFFFFFFFF;  // new image widget: re-apply the current job preview
     LOG_I("Theme applied: %s %s", cfg.display.theme, cfg.display.accentOverride);
   }
 
@@ -1160,6 +1189,21 @@ void uiLoop() {
     } else {
       hideGif();
       refreshVectorView(s_model);
+    }
+  }
+
+  // --- print-job preview thumbnail (semi-transparent background of the printing view)
+  if (thumbRev != s_thumbRev) {
+    s_thumbRev = thumbRev;
+    if (p_thumb) {
+      const lv_image_dsc_t *dsc = thumbRev > 0 ? thumbnailDsc(thumbActive) : nullptr;
+      if (dsc) {
+        lv_image_set_src(p_thumb, dsc);
+        lv_obj_center(p_thumb);
+        lv_obj_remove_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
+      } else {
+        lv_obj_add_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
+      }
     }
   }
 
