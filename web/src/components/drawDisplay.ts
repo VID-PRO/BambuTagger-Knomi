@@ -89,10 +89,8 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, theme: ThemeColors) {
   ctx.beginPath();
   ctx.arc(CX, CY, 120, 0, Math.PI * 2);
   ctx.clip();
-  const g = ctx.createLinearGradient(0, 0, 0, 240);
-  g.addColorStop(0, theme.bg0);
-  g.addColorStop(1, theme.bg1);
-  ctx.fillStyle = g;
+  // Solid background colour, matching the device (no gradient).
+  ctx.fillStyle = theme.bg0;
   ctx.fillRect(0, 0, 240, 240);
   ctx.restore();
 }

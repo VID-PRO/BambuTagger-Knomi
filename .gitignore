@@ -12,7 +12,7 @@ Thumbs.db
 
 docs/screenshots/states/
 
-README.pdf
+*.pdf
 
 # locally merged flash images (built in CI as release asset)
 dist/

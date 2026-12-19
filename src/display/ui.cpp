@@ -569,9 +569,10 @@ void buildUi(const Palette &pal) {
   s_pal = pal;
   s_scr = lv_obj_create(nullptr);
   lv_obj_remove_style_all(s_scr);
+  // Solid backdrop: no vertical gradient - on the 16-bit RGB565 panel the
+  // subtle bg0->bg1 ramp showed up as visible horizontal bands.
   lv_obj_set_style_bg_color(s_scr, pal.bg0, 0);
-  lv_obj_set_style_bg_grad_color(s_scr, pal.bg1, 0);
-  lv_obj_set_style_bg_grad_dir(s_scr, LV_GRAD_DIR_VER, 0);
+  lv_obj_set_style_bg_grad_dir(s_scr, LV_GRAD_DIR_NONE, 0);
   lv_obj_set_style_bg_opa(s_scr, LV_OPA_COVER, 0);
   lv_obj_set_style_pad_all(s_scr, 0, 0);
   lv_obj_set_style_border_width(s_scr, 0, 0);
