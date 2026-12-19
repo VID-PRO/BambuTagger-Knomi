@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <qrcode.h>
+#include "hms_db.h"
 
 static void setStr(char *dst, size_t dstLen, const char *src) {
   if (!dst || dstLen == 0) return;
@@ -175,6 +176,7 @@ PrinterStatus demoPrinterForReaction(const char *slot, const char *printerName) 
   p.remainingMin = 84;
   p.layerCur = 126;
   p.layerTotal = 300;
+  p.plateNum = 2;
   setStr(p.job, sizeof(p.job), "Aurora Benchy.3mf");
   p.nozzle = 219.6f;
   p.nozzleTarget = 220.0f;
@@ -202,11 +204,14 @@ PrinterStatus demoPrinterForReaction(const char *slot, const char *printerName) 
   } else if (strcmp(slot, "failed") == 0) {
     setStr(p.state, sizeof(p.state), "FAILED");
     p.hmsCount = 1;
-    setStr(p.hmsCode, sizeof(p.hmsCode), "0300-0100");
+    p.hmsAttr = 0x03000100u;
+    p.hmsCodeNum = 0x00010002u;
+    setStr(p.hmsCode, sizeof(p.hmsCode), "0300-0100-0001-0002");
     setStr(p.hmsMsg, sizeof(p.hmsMsg), "Heatbed temperature malfunction");
   } else if (strcmp(slot, "idle") == 0) {
     setStr(p.state, sizeof(p.state), "IDLE");
     p.progress = 0;
+    p.plateNum = 0;
     p.job[0] = '\0';
     p.layerCur = 0;
     p.layerTotal = 0;
@@ -509,7 +514,23 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
   formatTemp(m.nozzle, sizeof(m.nozzle), p.nozzle);
   formatTemp(m.bed, sizeof(m.bed), p.bed);
   formatTemp(m.chamber, sizeof(m.chamber), p.chamber);
-  setStr(m.job, sizeof(m.job), d.showJob ? p.job : "");
+  // Job name without the "_plate_N" suffix the printer appends for multi-plate
+  // prints; the plate number gets its own line below the job name.
+  {
+    char clean[96];
+    setStr(clean, sizeof(clean), d.showJob ? p.job : "");
+    char *suf = strstr(clean, "_plate_");
+    if (suf && suf > clean) {
+      const char *dg = suf + 7;
+      bool allDigits = (*dg != '\0');
+      for (const char *q = dg; *q; q++) {
+        if (*q < '0' || *q > '9') { allDigits = false; break; }
+      }
+      if (allDigits) *suf = '\0';
+    }
+    setStr(m.job, sizeof(m.job), clean);
+  }
+  if (p.plateNum > 0) snprintf(m.plate, sizeof(m.plate), "Plate %u", (unsigned)p.plateNum);
   if (p.layerTotal > 0) snprintf(m.layer, sizeof(m.layer), "Layer %d / %d", p.layerCur, p.layerTotal);
 
   if (strcmp(reaction, "printing") == 0 || strcmp(reaction, "paused") == 0 || strcmp(reaction, "finished") == 0) {
@@ -521,6 +542,11 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
     m.progress = finished ? 100 : (p.progress < 0 ? 0 : p.progress > 100 ? 100 : p.progress);
     if (finished) setStr(m.eta, sizeof(m.eta), "Print complete");
     else formatEta(m.eta, sizeof(m.eta), p.remainingMin);
+    // Knomi system error notices (camera/preview unreachable) are shown in
+    // place of the job name line while the error persists.
+    if (ctx.camError && ctx.thumbError) setStr(m.notice, sizeof(m.notice), "Kamera & Vorschau offline");
+    else if (ctx.camError) setStr(m.notice, sizeof(m.notice), "Kamera nicht erreichbar");
+    else if (ctx.thumbError) setStr(m.notice, sizeof(m.notice), "Vorschau nicht verfügbar");
     return;
   }
 
@@ -528,16 +554,27 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
     setStr(m.state, sizeof(m.state), "error");
     setStr(m.status, sizeof(m.status), "ERROR");
     applyTone(m, "danger");
-    if (strcmp(p.state, "FAILED") == 0) {
-      setStr(m.title, sizeof(m.title), "Print failed");
-    } else if (p.hmsCode[0]) {
-      char t[32];
-      snprintf(t, sizeof(t), "HMS %s", p.hmsCode);
-      setStr(m.title, sizeof(m.title), t);
-    } else {
-      setStr(m.title, sizeof(m.title), "Attention");
+    // Clear German error text from the bundled HMS database; fall back to the
+    // printer-provided message or the error code.
+    char msg[128] = {};
+    bool haveText = false;
+    if (p.hmsAttr || p.hmsCodeNum) haveText = hmsLookupText(p.hmsAttr, p.hmsCodeNum, msg, sizeof(msg));
+    if (!haveText && p.printError) haveText = hmsLookupError(p.printError, msg, sizeof(msg));
+    if (!haveText && p.hmsMsg[0]) {
+      setStr(msg, sizeof(msg), p.hmsMsg);
+      haveText = true;
     }
-    setStr(m.subtitle, sizeof(m.subtitle), p.hmsMsg[0] ? p.hmsMsg : "Open Bambu Studio or Handy");
+    if (strcmp(p.state, "FAILED") == 0) setStr(m.title, sizeof(m.title), "Druck fehlgeschlagen");
+    else setStr(m.title, sizeof(m.title), "Druckerfehler");
+    if (haveText) {
+      setStr(m.subtitle, sizeof(m.subtitle), msg);
+    } else if (p.hmsCode[0]) {
+      char t[48];
+      snprintf(t, sizeof(t), "Code %s", p.hmsCode);
+      setStr(m.subtitle, sizeof(m.subtitle), t);
+    } else {
+      setStr(m.subtitle, sizeof(m.subtitle), "Bitte Bambu Studio oder Handy prüfen");
+    }
     return;
   }
 

@@ -862,16 +862,45 @@ size_t FtpsClient::downloadThumbnail(const char *job_name,
     // ── 1. .3mf in / then /cache/ ────────────────────────────────────────────
     // Bambu stores files as "{name}.gcode.3mf" (not just "{name}.3mf"),
     // so try the .gcode.3mf variant first, then the bare .3mf as a fallback.
+    // The printer appends "_plate_N" to subtask_name for multi-plate prints
+    // (e.g. "BambuTagger-Knomi_plate_2") while the cached file keeps the
+    // project name ("BambuTagger-Knomi.gcode.3mf").  Try the full name first,
+    // then the name with the "_plate_N" suffix stripped.
+    char job_base[96];
+    strlcpy(job_base, job_name ? job_name : "", sizeof(job_base));
+    {
+        char *suf = strstr(job_base, "_plate_");
+        if (suf && suf > job_base) {
+            const char *d = suf + 7;
+            bool digits = (*d != '\0');
+            for (const char *q = d; *q; q++) {
+                if (*q < '0' || *q > '9') { digits = false; break; }
+            }
+            if (digits) {
+                if (plate_num == 0) {
+                    int v = atoi(d);
+                    if (v > 0 && v <= 65535) plate_num = (uint16_t)v;
+                }
+                *suf = '\0';
+                log_i("FTPS thumb: using base job '%s' (plate %u)", job_base, (unsigned)plate_num);
+            }
+        }
+    }
+    const char *jobs[2] = {job_name, job_base};
+    int jobCount = (job_base[0] && strcmp(job_name, job_base) != 0) ? 2 : 1;
+
     if (!got) {
         const char *dirs[]    = { "/cache/", "/", nullptr };
         const char *mf_exts[] = { ".gcode.3mf", ".3mf", nullptr };
-        for (int d = 0; dirs[d] && !got; d++) {
-            for (int e = 0; mf_exts[e] && !got; e++) {
-                char mf_path[160];
-                snprintf(mf_path, sizeof(mf_path), "%s%s%s", dirs[d], job_name, mf_exts[e]);
-                log_i("FTPS trying .3mf: %s", mf_path);
-                if (_ensureControl())
-                    got = _extractFromMf(mf_path, plate_num, out_buf, max_bytes);
+        for (int j = 0; j < jobCount && !got; j++) {
+            for (int d = 0; dirs[d] && !got; d++) {
+                for (int e = 0; mf_exts[e] && !got; e++) {
+                    char mf_path[160];
+                    snprintf(mf_path, sizeof(mf_path), "%s%s%s", dirs[d], jobs[j], mf_exts[e]);
+                    log_i("FTPS trying .3mf: %s", mf_path);
+                    if (_ensureControl())
+                        got = _extractFromMf(mf_path, plate_num, out_buf, max_bytes);
+                }
             }
         }
     }
@@ -880,13 +909,15 @@ size_t FtpsClient::downloadThumbnail(const char *job_name,
     if (!got) {
         const char *dirs[] = { "/", "/cache/", nullptr };
         const char *exts[] = { ".jpg", ".png", ".jpeg", nullptr };
-        for (int d = 0; dirs[d] && !got; d++) {
-            for (int i = 0; exts[i] && !got; i++) {
-                if (!_ensureControl()) break;
-                char path[128];
-                snprintf(path, sizeof(path), "%s%s%s", dirs[d], job_name, exts[i]);
-                log_i("FTPS trying flat: %s", path);
-                got = _downloadFile(path, out_buf, max_bytes);
+        for (int j = 0; j < jobCount && !got; j++) {
+            for (int d = 0; dirs[d] && !got; d++) {
+                for (int i = 0; exts[i] && !got; i++) {
+                    if (!_ensureControl()) break;
+                    char path[128];
+                    snprintf(path, sizeof(path), "%s%s%s", dirs[d], jobs[j], exts[i]);
+                    log_i("FTPS trying flat: %s", path);
+                    got = _downloadFile(path, out_buf, max_bytes);
+                }
             }
         }
     }

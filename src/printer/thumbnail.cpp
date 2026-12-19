@@ -186,6 +186,11 @@ size_t fetchHttpPreview(const char *host, uint8_t *out, size_t maxBytes) {
   return 0;
 }
 
+void setThumbError(bool err) {
+  StateGuard g;
+  stateRaw().thumbError = err;
+}
+
 void thumbTask(void *) {
   ThumbRequest req;
   for (;;) {
@@ -201,12 +206,14 @@ void thumbTask(void *) {
     }
     if (pngSize == 0) {
       s_downloading = false;
+      setThumbError(true);
       LOG_W("Thumbnail: download failed from %s for '%s' (will retry)", req.host, req.job);
       continue;
     }
     uint8_t writeIdx = s_hasPublished ? (uint8_t)(s_published ^ 1) : 0;
     if (!decodePng(s_png, pngSize, s_buf[writeIdx])) {
       s_downloading = false;
+      setThumbError(true);
       LOG_W("Thumbnail: PNG decode failed (%u bytes)", (unsigned)pngSize);
       continue;
     }
@@ -229,6 +236,7 @@ void thumbTask(void *) {
     s_published = writeIdx;
     s_hasPublished = true;
     s_downloading = false;
+    setThumbError(false);
     LOG_I("Thumbnail: preview ready (%u bytes PNG, %u ms)", (unsigned)pngSize, (unsigned)(millis() - t0));
   }
 }

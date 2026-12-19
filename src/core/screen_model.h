@@ -45,7 +45,10 @@ struct PrinterStatus {
   int speedPct;
   int wifiSignal;
   int hmsCount;
-  char hmsCode[16];
+  uint32_t hmsAttr;     // first HMS attr   (XXXX-XXXX)
+  uint32_t hmsCodeNum;  // first HMS code   (XXXX-XXXX)
+  uint32_t printError;  // MQTT print_error (XXXX-XXXX)
+  char hmsCode[24];     // formatted HMS/print error code for the API
   char hmsMsg[96];
   AmsSlotInfo ams[4];
   uint32_t finishSinceMs;
@@ -68,6 +71,7 @@ struct ScreenModel {
   char date[24];
   char printerName[28];
   char job[96];
+  char plate[16];    // "Plate N" (empty when unknown)
   int progress;
   char eta[24];
   char layer[32];
@@ -75,8 +79,9 @@ struct ScreenModel {
   char bed[10];
   char chamber[10];
   char title[32];
-  char subtitle[72];
+  char subtitle[128];
   char footer[44];
+  char notice[48];   // Knomi system notice (camera/preview errors) shown in the printing view
   QrBits qr;
   int otaProgress;
   bool showTemps;
@@ -97,6 +102,8 @@ struct ScreenContext {
   uint32_t nowMs;      // millis()
   time_t epoch;        // 0 when SNTP is not synced
   const char *version;
+  bool camError;       // live camera unreachable / frames failing
+  bool thumbError;     // print-job preview download failing
 };
 
 /** Fills `out.state = "boot"` so the display has a sane model before the first update. */

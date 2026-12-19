@@ -334,9 +334,15 @@ bool decodeJpeg(const uint8_t *jpg, size_t len, uint8_t *dst) {
 
 // ---------------------------------------------------------------- task
 
+void setCamError(bool err) {
+  StateGuard g;
+  if (stateRaw().camError != err) stateRaw().camError = err;
+}
+
 void camTask(void *) {
   CamStream stream;
   uint32_t frames = 0;
+  bool errShown = false;
   for (;;) {
     // Do not compete with the thumbnail download (FTPS + ZIP scan on the same
     // core): the printer and the ESP32 handle the preview much faster alone.
@@ -354,6 +360,10 @@ void camTask(void *) {
         stream.close();
         LOG_I("Camera: stream closed");
       }
+      if (errShown) {
+        errShown = false;
+        setCamError(false);
+      }
       vTaskDelay(pdMS_TO_TICKS(250));
       continue;
     }
@@ -361,6 +371,10 @@ void camTask(void *) {
     if (!stream.open || strcmp(stream.host, tgt.host) != 0 || strcmp(stream.code, tgt.code) != 0) {
       if (!streamOpen(stream, tgt.host, tgt.code)) {
         stream.close();
+        if (!errShown) {
+          errShown = true;
+          setCamError(true);
+        }
         // Back off: the printer's :6000 service refuses TLS sessions while its
         // session table is full (e.g. after an unclean disconnect) - hammering
         // it every second does not help.  Retry gently in the background.
@@ -374,13 +388,25 @@ void camTask(void *) {
     size_t jpgLen = camFetch(stream, s_jpg[writeIdx], CAM_JPG_MAX);
     if (jpgLen == 0) {
       stream.close();
+      if (!errShown) {
+        errShown = true;
+        setCamError(true);
+      }
       vTaskDelay(pdMS_TO_TICKS(3000));
       continue;
     }
     if (!decodeJpeg(s_jpg[writeIdx], jpgLen, s_img[writeIdx])) {
+      if (!errShown) {
+        errShown = true;
+        setCamError(true);
+      }
       LOG_W("Camera: JPEG decode failed (%u bytes)", (unsigned)jpgLen);
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
+    }
+    if (errShown) {
+      errShown = false;
+      setCamError(false);
     }
 
     xSemaphoreTake(s_mutex, portMAX_DELAY);

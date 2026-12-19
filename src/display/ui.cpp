@@ -68,7 +68,7 @@ lv_obj_t *s_currentView = nullptr;
 // Print view
 lv_obj_t *p_thumb = nullptr;  // job preview image, semi-transparent behind the ring
 lv_obj_t *p_glow = nullptr, *p_track = nullptr, *p_arc = nullptr, *p_dots[3] = {nullptr, nullptr, nullptr};
-lv_obj_t *p_job = nullptr, *p_eta = nullptr, *p_layer = nullptr;
+lv_obj_t *p_job = nullptr, *p_plate = nullptr, *p_eta = nullptr, *p_layer = nullptr;
 StatusRow p_status;
 ValueRow p_value;
 TempRow p_temps;
@@ -144,6 +144,12 @@ uint32_t s_thumbRev = 0xFFFFFFFF;
 constexpr uint32_t BG_PHASE_MS = 5000;   // 5 s preview, 5 s live camera
 bool s_bgAlternate = false;
 uint32_t s_bgPhaseStart = 0;
+// Print view header: job name + plate number alternate with a Knomi system
+// error notice every 5 s while an error is active.
+constexpr uint32_t NOTICE_PHASE_MS = 5000;
+bool s_noticeAlt = false;
+uint32_t s_noticeStart = 0;
+bool s_headerShowNotice = false;
 
 // ---------------------------------------------------------------- helpers
 
@@ -382,8 +388,10 @@ void buildPrintView(const Palette &pal) {
   for (int i = 0; i < 3; i++) {
     p_dots[i] = makeDot(s_vPrint, i == 0 ? 6 : i == 1 ? 4 : 3, pal.accent2, i == 0 ? LV_OPA_COVER : i == 1 ? 140 : 70);
   }
-  p_job = makeLabel(s_vPrint, &poppins_10, pal.muted, 168);
-  labelCenterAt(p_job, 63);
+  p_job = makeLabel(s_vPrint, &poppins_10, pal.muted, 156);
+  labelCenterAt(p_job, 56);
+  p_plate = makeLabel(s_vPrint, &poppins_10, pal.accent, 140);
+  labelCenterAt(p_plate, 70);
   p_status = makeStatusRow(s_vPrint, 84, pal);
   p_value = makeValueRow(s_vPrint, 116, &poppins_44, &poppins_18, pal.text, 8);
   p_eta = makeLabel(s_vPrint, &poppins_14, pal.text, 190);
@@ -420,13 +428,15 @@ void buildErrorView(const Palette &pal) {
   e_job = makeLabel(s_vError, &poppins_10, pal.muted, 168);
   labelCenterAt(e_job, 63);
   e_status = makeStatusRow(s_vError, 84, pal);
-  e_bang = makeLabel(s_vError, &poppins_44, pal.danger, 100);
-  labelCenterAt(e_bang, 118);
-  lv_label_set_text(e_bang, "!");
-  e_title = makeLabel(s_vError, &poppins_14, pal.text, 178);
-  labelCenterAt(e_title, 155);
-  e_subtitle = makeLabel(s_vError, &poppins_10, pal.muted, 188);
-  labelCenterAt(e_subtitle, 171);
+  // Full error message layout: heading + wrapped message text (up to 3 lines),
+  // e.g. German HMS error descriptions.  No big "!" so the text has room.
+  e_title = makeLabel(s_vError, &poppins_16, pal.text, 182);
+  labelCenterAt(e_title, 110);
+  e_subtitle = makeLabel(s_vError, &poppins_10, pal.muted, 150);
+  lv_label_set_long_mode(e_subtitle, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_set_style_text_align(e_subtitle, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_size(e_subtitle, 150, 44);
+  lv_obj_align(e_subtitle, LV_ALIGN_TOP_MID, 0, 126);
 }
 
 void buildIdleView(const Palette &pal) {
@@ -600,6 +610,31 @@ void buildUi(const Palette &pal) {
 
 // ---------------------------------------------------------------- refresh views
 
+// Header of the printing view: either the job name with "Plate N" below it,
+// or - while a Knomi system error is active - the amber notice line.
+void applyPrintHeader(const ScreenModel &m, bool showNotice) {
+  if (!p_job || !p_plate) return;
+  const Palette &pal = s_pal;
+  if (showNotice && m.notice[0]) {
+    lv_label_set_text(p_job, m.notice);
+    lv_obj_set_style_text_color(p_job, pal.warning, 0);
+    labelCenterAt(p_job, 63);
+    setLabelVisible(p_job, true);
+    lv_label_set_text(p_plate, "");
+    setLabelVisible(p_plate, false);
+    return;
+  }
+  bool showJob = m.showJob && m.job[0];
+  lv_label_set_text(p_job, showJob ? m.job : "");
+  lv_obj_set_style_text_color(p_job, pal.muted, 0);
+  labelCenterAt(p_job, 56);
+  setLabelVisible(p_job, showJob);
+  bool showPlate = showJob && m.plate[0];
+  lv_label_set_text(p_plate, showPlate ? m.plate : "");
+  lv_obj_set_style_text_color(p_plate, pal.accent, 0);
+  setLabelVisible(p_plate, showPlate);
+}
+
 void refreshPrint(const ScreenModel &m) {
   const Palette &pal = s_pal;
   bool finished = strcmp(m.state, "finished") == 0;
@@ -616,9 +651,7 @@ void refreshPrint(const ScreenModel &m) {
     lv_obj_remove_flag(p_arc, LV_OBJ_FLAG_HIDDEN);
     lv_arc_set_angles(p_arc, 0, m.progress >= 100 ? 360 : (float)m.progress * 3.6f);
   }
-  bool showJob = m.showJob && m.job[0];
-  lv_label_set_text(p_job, showJob ? m.job : "");
-  setLabelVisible(p_job, showJob);
+  applyPrintHeader(m, s_headerShowNotice);
   setStatusRow(p_status, m.status, ring);
   char num[8];
   snprintf(num, sizeof(num), "%d", m.progress);
@@ -1034,6 +1067,8 @@ void uiLoop() {
   uint8_t thumbActive = 0;
   uint32_t camRev = 0;
   uint8_t camActive = 0;
+  bool thumbError = false;
+  bool camError = false;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -1049,6 +1084,8 @@ void uiLoop() {
     thumbActive = s.thumbActive;
     camRev = s.camRev;
     camActive = s.camActive;
+    thumbError = s.thumbError;
+    camError = s.camError;
   }
 
   // --- rebuild UI when theme or accent changed
@@ -1094,6 +1131,8 @@ void uiLoop() {
     ctx.nowMs = now;
     ctx.epoch = net.timeSynced ? time(nullptr) : 0;
     ctx.version = KNOMI_VERSION;
+    ctx.camError = camError;
+    ctx.thumbError = thumbError;
 
     ScreenModel model;
     screenModelBuild(ctx, model);
@@ -1237,6 +1276,24 @@ void uiLoop() {
         lv_obj_add_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
       }
     }
+  }
+
+  // --- print view header: job name + plate number alternate with a Knomi
+  //     system error notice every 5 s while an error is active
+  bool hasNotice = printLike && s_model.notice[0] != '\0';
+  bool showNotice = false;
+  if (hasNotice) {
+    if (!s_noticeAlt) {
+      s_noticeAlt = true;
+      s_noticeStart = now;
+    }
+    showNotice = (((now - s_noticeStart) / NOTICE_PHASE_MS) & 1u) != 0;
+  } else {
+    s_noticeAlt = false;
+  }
+  if (showNotice != s_headerShowNotice) {
+    s_headerShowNotice = showNotice;
+    applyPrintHeader(s_model, showNotice);
   }
 
   updateAnimations(s_model, now);

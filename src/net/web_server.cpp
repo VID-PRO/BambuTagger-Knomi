@@ -257,6 +257,7 @@ void fillStatusJson(JsonDocument &doc) {
   sc["date"] = screen.date;
   sc["printerName"] = screen.printerName;
   sc["job"] = screen.job;
+  sc["plate"] = screen.plate;
   sc["progress"] = screen.progress;
   sc["eta"] = screen.eta;
   sc["layer"] = screen.layer;
@@ -266,6 +267,7 @@ void fillStatusJson(JsonDocument &doc) {
   sc["title"] = screen.title;
   sc["subtitle"] = screen.subtitle;
   sc["footer"] = screen.footer;
+  sc["notice"] = screen.notice;
   if (screen.qr.size > 0 && screen.qr.size <= 41) {
     JsonArray qr = sc["qr"].to<JsonArray>();
     const int n = screen.qr.size;

@@ -317,29 +317,49 @@ void BambuClient::handlePayload(const uint8_t *payload, size_t len) {
     if (sig && sig[0]) st.wifiSignal = atoi(sig);
   }
 
-  // HMS error list -> count + first code (attr high word - attr low word, e.g. "0300-0100").
-  if (print["hms"].is<JsonArray>()) {
+  // HMS error list -> count + first code.  Bambu reports {"attr": <u32>, "code": <u32>};
+  // the human-readable HMS code is attr as XXXX-XXXX followed by code as XXXX-XXXX.
+  bool haveHms = print["hms"].is<JsonArray>();
+  if (haveHms) {
     JsonArray hms = print["hms"].as<JsonArray>();
     int count = 0;
     for (JsonObject h : hms) {
       if (count == 0) {
         uint32_t attr = h["attr"] | 0u;
         uint32_t code = h["code"] | 0u;
-        snprintf(st.hmsCode, sizeof(st.hmsCode), "%04X-%04X", (unsigned)((attr >> 16) & 0xFFFF), (unsigned)(attr & 0xFFFF));
+        st.hmsAttr = attr;
+        st.hmsCodeNum = code;
+        snprintf(st.hmsCode, sizeof(st.hmsCode), "%04X-%04X-%04X-%04X",
+                 (unsigned)((attr >> 16) & 0xFFFF), (unsigned)(attr & 0xFFFF),
+                 (unsigned)((code >> 16) & 0xFFFF), (unsigned)(code & 0xFFFF));
         const char *msg = h["msg"] | "";
         strlcpy(st.hmsMsg, msg ? msg : "", sizeof(st.hmsMsg));
-        (void)code;
       }
       count++;
       if (count >= 99) break;
+    }
+    if (count == 0) {
+      st.hmsAttr = 0;
+      st.hmsCodeNum = 0;
+      st.hmsCode[0] = '\0';
+      st.hmsMsg[0] = '\0';
     }
     st.hmsCount = count;
   }
   if (print["print_error"].is<int>()) {
     int pe = print["print_error"].as<int>();
-    if (pe != 0 && st.hmsCount == 0) {
+    uint32_t pev = pe > 0 ? (uint32_t)pe : 0u;
+    st.printError = pev;
+    if (pev != 0 && st.hmsCount == 0) {
       st.hmsCount = 1;
-      snprintf(st.hmsCode, sizeof(st.hmsCode), "%04X", (unsigned)(pe & 0xFFFF));
+      st.hmsAttr = 0;
+      st.hmsCodeNum = 0;
+      snprintf(st.hmsCode, sizeof(st.hmsCode), "%08X", (unsigned)pev);
+      st.hmsMsg[0] = '\0';
+    } else if (pev == 0 && st.hmsCount == 1 && st.hmsAttr == 0 && st.hmsCodeNum == 0) {
+      // print_error was the only error source and has been cleared
+      st.hmsCount = 0;
+      st.hmsCode[0] = '\0';
       st.hmsMsg[0] = '\0';
     }
   }

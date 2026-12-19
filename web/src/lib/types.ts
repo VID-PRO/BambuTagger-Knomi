@@ -29,6 +29,8 @@ export interface ScreenModel {
   date: string;
   printerName: string;
   job: string;
+  /** "Plate N" shown below the job name (empty when unknown). */
+  plate?: string;
   progress: number;
   eta: string;
   layer: string;
@@ -38,6 +40,8 @@ export interface ScreenModel {
   title: string;
   subtitle: string;
   footer: string;
+  /** Knomi system notice (camera/preview error) shown in the printing view. */
+  notice?: string;
   qr: string[] | null;
   otaProgress: number;
   showTemps: boolean;
@@ -112,6 +116,7 @@ export interface PrinterLive {
   remainingMin: number;
   layerCur: number;
   layerTotal: number;
+  plateNum?: number;
   job: string;
   nozzle: number;
   nozzleTarget: number;

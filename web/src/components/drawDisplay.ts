@@ -266,7 +266,15 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
     ctx.restore();
   }
 
-  if (m.showJob && m.job) drawText(ctx, m.job, CX, 63, { size: 10, color: theme.muted, maxWidth: 150 });
+  // Header: job name + "Plate N" below it, alternating every 5 s with a Knomi
+  // system error notice while one is active (mirrors the device).
+  const showNotice = Boolean(m.notice) && Math.floor(t / 5000) % 2 === 1;
+  if (showNotice) {
+    drawText(ctx, m.notice!, CX, 63, { size: 10, color: theme.warning, maxWidth: 150 });
+  } else if (m.showJob && m.job) {
+    drawText(ctx, m.job, CX, 56, { size: 10, color: theme.muted, maxWidth: 150 });
+    if (m.plate) drawText(ctx, m.plate, CX, 70, { size: 10, color: theme.accent, maxWidth: 136 });
+  }
   const pulse = 0.7 + 0.3 * Math.sin(t / 380);
   drawStatusRow(ctx, m.status, ringColor, 84, m.state === 'printing' ? pulse : finished ? 0.8 + 0.2 * Math.sin(t / 650) : 1);
   drawValue(ctx, String(m.progress), CX, 116, 44, finished ? theme.success : theme.text, 18);
@@ -320,17 +328,47 @@ function drawError(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeCo
 
   if (m.showJob && m.job) drawText(ctx, m.job, CX, 63, { size: 10, color: theme.muted, maxWidth: 150 });
   drawStatusRow(ctx, m.status, theme.danger, 84, a);
+  // Heading + wrapped error message (German HMS text, up to 3 lines) - mirrors
+  // the firmware's error view layout.
+  drawText(ctx, m.title, CX, 110, { size: 14, color: theme.text, maxWidth: 178 });
+  drawWrappedText(ctx, m.subtitle, CX, 126, 150, 3, 10, theme.muted, 14);
+}
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  str: string,
+  x: number,
+  topY: number,
+  maxWidth: number,
+  maxLines: number,
+  size: number,
+  color: string,
+  lineHeight: number,
+) {
+  if (!str) return;
   ctx.save();
-  setFont(ctx, 54, 700);
+  setFont(ctx, size, 500);
+  ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = theme.danger;
-  ctx.shadowColor = rgba(theme.danger, 0.65);
-  ctx.shadowBlur = 18;
-  ctx.fillText('!', CX, 118);
+  const words = str.trim().split(/\s+/);
+  const lines: string[] = [];
+  let i = 0;
+  while (i < words.length && lines.length < maxLines) {
+    let cur = words[i++];
+    while (i < words.length && ctx.measureText(`${cur} ${words[i]}`).width <= maxWidth) {
+      cur += ` ${words[i++]}`;
+    }
+    if (lines.length === maxLines - 1 && i < words.length) {
+      let t = `${cur} ${words[i]}`;
+      while (t.length > 1 && ctx.measureText(`${t}…`).width > maxWidth) t = t.slice(0, -1);
+      cur = `${t.trimEnd()}…`;
+      i = words.length;
+    }
+    lines.push(cur);
+  }
+  lines.forEach((ln, idx) => ctx.fillText(ln, x, topY + size / 2 + idx * lineHeight));
   ctx.restore();
-  drawText(ctx, m.title, CX, 155, { size: 12.5, color: theme.text, maxWidth: 166 });
-  drawText(ctx, m.subtitle, CX, 171, { size: 10, color: theme.muted, maxWidth: 172 });
 }
 
 function drawIdle(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeColors, t: number) {

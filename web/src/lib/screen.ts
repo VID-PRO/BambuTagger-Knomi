@@ -124,6 +124,7 @@ export function demoPrinterFor(slot: string, base?: Partial<PrinterLive>): Print
     remainingMin: 84,
     layerCur: 126,
     layerTotal: 300,
+    plateNum: 2,
     job: 'Aurora Benchy.3mf',
     nozzle: 219.6,
     nozzleTarget: 220,
@@ -271,6 +272,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
     date,
     printerName: (printer.name || 'Bambu Lab').toUpperCase(),
     job: '',
+    plate: '',
     progress: 0,
     eta: '',
     layer: '',
@@ -280,6 +282,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
     title: '',
     subtitle: '',
     footer: '',
+    notice: '',
     qr: null,
     otaProgress: 0,
     showTemps: display.showTemps,
@@ -433,7 +436,18 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
   const useGif = showGifAllowed && display.reactionMode !== 'status' && !!opts.forced !== undefined;
   void useGif;
 
-  const job = display.showJob ? p.job : '';
+  let job = display.showJob ? p.job : '';
+  let plateNum = p.plateNum ?? 0;
+  {
+    // Printer subtask names carry a "_plate_N" suffix for multi-plate prints;
+    // strip it and show the plate number on its own line below the job name.
+    const m = /_plate_(\d+)$/.exec(job);
+    if (m) {
+      job = job.slice(0, m.index);
+      if (!plateNum) plateNum = parseInt(m[1], 10);
+    }
+  }
+  const plate = display.showJob && plateNum > 0 ? `Plate ${plateNum}` : '';
   const layer = p.layerTotal > 0 ? `Layer ${p.layerCur} / ${p.layerTotal}` : '';
 
   if (reaction === 'printing' || reaction === 'paused' || reaction === 'finished') {
@@ -446,6 +460,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
       status: reaction === 'printing' ? 'PRINTING' : reaction === 'paused' ? 'PAUSED' : 'FINISHED',
       statusTone: reaction === 'paused' ? 'warning' : finished ? 'success' : 'accent',
       job,
+      plate,
       progress: finished ? 100 : Math.max(0, Math.min(100, Math.round(p.progress))),
       eta: finished ? 'Print complete' : formatEta(p.remainingMin),
       layer,
