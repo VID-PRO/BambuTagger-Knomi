@@ -396,7 +396,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       setStr(m.title, sizeof(m.title), "No printer");
       setStr(m.subtitle, sizeof(m.subtitle), "Open the web UI");
       char f[44];
-      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "knomi");
+      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-knomi");
       setStr(m.footer, sizeof(m.footer), f);
       return;
     }
@@ -459,7 +459,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       setStr(m.title, sizeof(m.title), "No printer");
       setStr(m.subtitle, sizeof(m.subtitle), "Open the web UI");
       char f[44];
-      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "knomi");
+      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-knomi");
       setStr(m.footer, sizeof(m.footer), f);
       return;
     }

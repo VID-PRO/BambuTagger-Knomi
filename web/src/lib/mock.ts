@@ -46,7 +46,7 @@ function demoConfig(): ConfigResponse {
     wifi: {
       ssid: 'Werkstatt-WLAN',
       passSet: true,
-      hostname: 'knomi',
+      hostname: 'bambutagger-knomi',
       apAlwaysOn: false,
       apSsid: 'Panda_Knomi_A1B2C3D4E5F6',
       apPassSet: true,
@@ -62,7 +62,7 @@ function freshConfig(): ConfigResponse {
     wifi: {
       ssid: '',
       passSet: false,
-      hostname: 'knomi',
+      hostname: 'bambutagger-knomi',
       apAlwaysOn: true,
       apSsid: 'Panda_Knomi_A1B2C3D4E5F6',
       apPassSet: true,

@@ -113,7 +113,7 @@ static void sanitizeConfig(AppConfig &cfg) {
   WifiConfig &w = cfg.wifi;
   w.ssid[sizeof(w.ssid) - 1] = '\0';
   w.pass[sizeof(w.pass) - 1] = '\0';
-  if (!validHostname(w.hostname)) copyStr(w.hostname, sizeof(w.hostname), "knomi");
+  if (!validHostname(w.hostname)) copyStr(w.hostname, sizeof(w.hostname), "bambutagger-knomi");
   for (char *p = w.hostname; *p; p++) {
     if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
   }
@@ -149,7 +149,7 @@ void configDefaults(AppConfig &cfg) {
   d.reactionSeconds = UI_DEFAULT_REACTION_SECONDS;
 
   WifiConfig &w = cfg.wifi;
-  copyStr(w.hostname, sizeof(w.hostname), "knomi");
+  copyStr(w.hostname, sizeof(w.hostname), "bambutagger-knomi");
   w.apAlwaysOn = false;
   formatDefaultApSsid(w.apSsid, sizeof(w.apSsid));
   copyStr(w.apPass, sizeof(w.apPass), "987654321");
@@ -247,6 +247,11 @@ void configLoad(AppConfig &cfg) {
     if (p["previewHost"].is<const char *>()) copyStr(c.previewHost, sizeof(c.previewHost), p["previewHost"]);
   }
   sanitizeConfig(cfg);
+  // Migrate the old default network name from earlier builds.
+  if (strcmp(cfg.wifi.hostname, "knomi") == 0) {
+    copyStr(cfg.wifi.hostname, sizeof(cfg.wifi.hostname), "bambutagger-knomi");
+    configSave(cfg);
+  }
 }
 
 bool configReset() {

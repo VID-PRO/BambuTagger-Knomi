@@ -251,7 +251,7 @@ export function NetworkPage() {
             value={hostname}
             onChange={(e) => setHostname(e.target.value.toLowerCase())}
             error={hostTouched ? hostError : undefined}
-            hint={`Aufrufbar unter http://${hostname || 'knomi'}.local`}
+            hint={`Aufrufbar unter http://${hostname || 'bambutagger-knomi'}.local`}
             autoComplete="off"
             spellCheck={false}
           />

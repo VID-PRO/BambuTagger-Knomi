@@ -338,7 +338,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
           busy: false,
           title: 'No printer',
           subtitle: 'Open the web UI',
-          footer: `http://${network.hostname || 'knomi'}.local`,
+          footer: `http://${network.hostname || 'bambutagger-knomi'}.local`,
         };
       case 'ota':
         return {
@@ -411,7 +411,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
         busy: false,
         title: 'No printer',
         subtitle: 'Open the web UI',
-        footer: `http://${network.hostname || 'knomi'}.local`,
+        footer: `http://${network.hostname || 'bambutagger-knomi'}.local`,
       };
     }
     if (printer.link === 'connecting' || printer.link === 'error') {

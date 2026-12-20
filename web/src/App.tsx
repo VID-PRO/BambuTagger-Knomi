@@ -122,7 +122,7 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
 
   useEffect(() => {
     if (open) {
-      setUrl(k.mode === 'remote' && k.backend ? k.backend.baseUrl : 'http://knomi.local');
+      setUrl(k.mode === 'remote' && k.backend ? k.backend.baseUrl : 'http://bambutagger-knomi.local');
     }
   }, [open, k.mode, k.backend]);
 
@@ -159,7 +159,7 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
       }
     >
       <p className="card-text">
-        Öffne die Web-Oberfläche normalerweise direkt vom Knomi (<code>http://knomi.local</code> oder die IP-Adresse). Diese Demo-Oberfläche kann sich aber auch aus dem Browser mit einem Gerät im selben Netzwerk verbinden.
+        Öffne die Web-Oberfläche normalerweise direkt vom Knomi (<code>http://bambutagger-knomi.local</code> oder die IP-Adresse). Diese Demo-Oberfläche kann sich aber auch aus dem Browser mit einem Gerät im selben Netzwerk verbinden.
       </p>
       <TextField
         label="Adresse des Knomi"

@@ -27,7 +27,7 @@ Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagge
 | **Live-Vorschau** | Die Web-Oberfläche spiegelt das echte Display in Echtzeit. Jeder Zustand kann per Klick auf dem Gerät getestet werden („Auf Display testen“) |
 | **Demo-Modus** | Ohne Hardware: Die Web-App simuliert einen X1 Carbon samt Zuständen, Fortschritt, Temperaturen und Restzeit – ideal zum Ausprobieren von Designs und Reaktionen |
 | **Bambu Lab MQTT** | Lokale Verbindung per TLS (Port 8883, Benutzer `bblp`, Zugangscode), automatischer Reconnect, große Push-Frames (64 KB Puffer, X1C mit 4 AMS / H2D), HMS-Fehler, AMS-Filamente, Pause / Fortsetzen / Abbrechen direkt aus der Web-Oberfläche |
-| **Geführte Einrichtung** | SSDP-Netzwerkscan nach Druckern, WLAN-Scan, Hotspot-Fallback mit Captive Portal, mDNS (`http://knomi.local`), änderbarer Hostname |
+| **Geführte Einrichtung** | SSDP-Netzwerkscan nach Druckern, WLAN-Scan, Hotspot-Fallback mit Captive Portal, mDNS (`http://bambutagger-knomi.local`), änderbarer Hostname |
 | **Wartung** | OTA-Update direkt im Browser, Systemprotokoll, Neustart, Werkseinstellungen (Web oder BOOT-Taste 5 s) |
 | **Deutsch & responsiv** | Vollständig deutschsprachige Web-Oberfläche, funktioniert auf Smartphone, Tablet und Desktop |
 
@@ -56,7 +56,7 @@ Die Firmware ist für das **BIGTREETECH Panda Knomi** (ESP32-WROVER) ausgelegt:
 
 > Die Firmware nutzt die **identische Partitionstabelle** wie die Stock-Firmware (`nvs`, `otadata`, `app0` @ 0x10000, `app1` @ 0x490000, `spiffs` @ 0x910000, `coredump`). Dadurch lässt sie sich auch über die OTA-Seite der Stock-Firmware installieren. Die Asset-Partition wird beim ersten Start als LittleFS formatiert – vorhandene Stock-GIFs werden dabei ersetzt.
 >
-> **Auf echter Hardware getestet:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) an einem Bambu Lab P2S – WLAN, Captive-Portal-Hotspot, mDNS (`knomi.local`), MQTT/TLS, Live-Status inkl. AMS-Daten, Web-Oberfläche, Vorschau-Umschaltung und GIF-Upload/Reset auf dem Gerät wurden verifiziert.
+> **Auf echter Hardware getestet:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) an einem Bambu Lab P2S – WLAN, Captive-Portal-Hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, Live-Status inkl. AMS-Daten, Web-Oberfläche, Vorschau-Umschaltung und GIF-Upload/Reset auf dem Gerät wurden verifiziert.
 
 ---
 
@@ -134,7 +134,7 @@ Das Factory-Image enthält keine WLAN- oder Druckerdaten – nach dem Flashen st
 2. Verbinde dein Smartphone oder deinen PC mit dem Hotspot. Die Anmeldeseite (Captive Portal) öffnet sich meist automatisch – sonst im Browser `http://192.168.254.1` aufrufen.
 3. **Netzwerk:** WLAN auswählen (2,4 GHz), Passwort eingeben, speichern. Verbinde dich danach wieder mit deinem Heimnetzwerk.
 4. **Drucker:** Auf der Seite *Drucker* „Netzwerk scannen“ ausführen oder IP-Adresse, Seriennummer und Zugangscode (8-stellig, aus dem LAN-Only-Modus des Druckers) eintragen und speichern.
-5. Fertig! Das Knomi ist nun unter `http://knomi.local` (oder seiner IP-Adresse) erreichbar und zeigt den Druckstatus an.
+5. Fertig! Das Knomi ist nun unter `http://bambutagger-knomi.local` (oder seiner IP-Adresse) erreichbar und zeigt den Druckstatus an.
 
 Fällt das Heim-WLAN aus oder sind die Zugangsdaten falsch, öffnet das Knomi automatisch wieder seinen Hotspot – du kannst die WLAN-Daten also jederzeit korrigieren.
 
@@ -163,7 +163,7 @@ Die Vorschau-Karte rechts (auf schmalen Bildschirmen über den Button **Vorschau
 
 Ohne angeschlossenes Knomi (z. B. beim lokalen Entwickeln oder auf einem gehosteten Build) startet die Web-App automatisch im **Demo-Modus**: Ein simulierter X1 Carbon liefert alle Zustände, und die Seite *Übersicht* enthält Regler für Zustand, Vorbereitungsschritt, Fortschritt, Temperaturen und Restzeit. Eigenen GIFs werden im Demo-Modus im Browser (IndexedDB) gespeichert und in der Vorschau abgespielt.
 
-Über **Gerät verbinden** (Seitenleiste oder Demo-Banner) kann sich die Demo-Oberfläche auch mit einem echten Knomi im selben Netzwerk verbinden, z. B. `http://knomi.local`.
+Über **Gerät verbinden** (Seitenleiste oder Demo-Banner) kann sich die Demo-Oberfläche auch mit einem echten Knomi im selben Netzwerk verbinden, z. B. `http://bambutagger-knomi.local`.
 
 ---
 
@@ -340,7 +340,7 @@ BambuTagger-Knomi/
 | Display bleibt dunkel | Helligkeit in der Web-Oberfläche prüfen; Firmware neu flashen (Variante B); 5 V/24 V Versorgung und Stecker prüfen |
 | Kein Hotspot sichtbar | Kurz warten (AP startet nach ca. 2 s); BOOT-Taste 5 s halten für Werksreset; USB-Stromversorgung prüfen |
 | Hotspot-Passwort vergessen | Werksreset (BOOT 5 s) stellt `Panda_Knomi_xxxxxxxxxxxx` / `987654321` wieder her |
-| Web-Oberfläche nicht erreichbar | `http://knomi.local` oder IP versuchen; Hotspot-Fallback nutzen; bei Gastnetzwerken Geräte-Kommunikation erlauben |
+| Web-Oberfläche nicht erreichbar | `http://bambutagger-knomi.local` oder IP versuchen; Hotspot-Fallback nutzen; bei Gastnetzwerken Geräte-Kommunikation erlauben |
 | Drucker verbindet nicht | LAN-Only-Modus am Drucker aktiv? IP und Zugangscode prüfen; Drucker und Knomi im selben 2,4-GHz-Netz? |
 | „Access denied“ | Zugangscode falsch – Code am Drucker unter Einstellungen → LAN-Only-Modus/WLAN/Allgemein nachsehen |
 | GIF wird abgelehnt | Max. 240 × 240 px, 1,5 MB pro Datei, 3 MB gesamt; Datei mit einem GIF-Optimierer verkleinern |

@@ -85,6 +85,7 @@ void applyWifiConfig(const AppConfig &cfg, uint32_t now) {
     s_apActive = false;
   }
   delay(60);
+  if (w.hostname[0] != '\0') WiFi.setHostname(w.hostname);
 
   bool wantAp = w.apAlwaysOn || w.ssid[0] == '\0';
   if (wantAp) {
