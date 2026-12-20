@@ -43,10 +43,10 @@ static void showConnectingModel() {
 
 static void startSetupAp() {
   WiFi.mode(WIFI_AP);
-  WiFi.softAP(MINITV_AP_SSID);
+  WiFi.softAP(MINITV_AP_SSID, MINITV_AP_PASS);
   g_apMode = true;
   g_wifiConnected = false;
-  Serial.printf("[WiFi] hotspot '%s' at http://192.168.4.1\n", MINITV_AP_SSID);
+  Serial.printf("[WiFi] hotspot '%s' (WPA2, password %s) at http://192.168.4.1\n", MINITV_AP_SSID, MINITV_AP_PASS);
 }
 
 static void startWifi() {

@@ -161,7 +161,7 @@ Nach dem Flashen das USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken, d
 
 ### Variante C: Factory-Image `BambuTagger-Knomi.bin` aus einem Release
 
-Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagger-Knomi.bin`** (Bootloader + Partitionstabelle + Firmware in einer Datei, geflasht ab Adresse `0x0`). Sie wird automatisch von der GitHub Action *Release Firmware* gebaut und an das Release angehängt.
+Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagger-Knomi.bin`** (Bootloader + Partitionstabelle + Firmware in einer Datei, geflasht ab Adresse `0x0`), das App-Image **`firmware.bin`** für das GitHub-Ein-Klick-OTA in der Weboberfläche sowie **`BambuTagger-MiniTV.bin`** für das ESP8266-MiniTV-OTA. Sie wird automatisch von der GitHub Action *Release Firmware* gebaut und an das Release angehängt.
 
 1. `BambuTagger-Knomi.bin` aus den [Releases](https://github.com/VID-PRO/BambuTagger-Knomi/releases) herunterladen.
 2. Knomi in den Download-Modus versetzen: BOOT-Taste halten, USB-C-Kabel anstecken, BOOT loslassen.
@@ -287,6 +287,8 @@ Alle Endpunkte liegen unter `/api/` und senden CORS-Header (`Access-Control-Allo
 | `POST /api/reactions/<slot>` | GIF-Upload (multipart, Feld `file`) |
 | `DELETE /api/reactions/<slot>` | Eigene Reaktion zurücksetzen |
 | `POST /api/ota` | Firmware-Upload (multipart, Feld `firmware`) |
+| `GET /api/ota/check` | Neuestes GitHub-Release prüfen (`firmware.bin`, Vergleich mit `KNOMI_VERSION`) |
+| `POST /api/ota/github` | Firmware vom GitHub-Release laden und installieren, danach Neustart |
 | `POST /api/system/reboot` / `POST /api/system/reset` | Neustart / Werkseinstellungen (`{ "confirm": "RESET" }`) |
 | `GET /api/logs` | Systemprotokoll (Ringpuffer, 160 Zeilen) |
 

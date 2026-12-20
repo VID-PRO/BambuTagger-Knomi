@@ -578,6 +578,16 @@ export class MockBackend implements Backend {
     this.offlineUntil = Date.now() + 2200;
   }
 
+  async checkRelease() {
+    await wait(400);
+    return { current: 'v1.0.0', latest: '1.0.0', update: false, size: 0 };
+  }
+
+  async updateFromGithub(): Promise<{ tag?: string }> {
+    await wait(800);
+    throw new ApiError('Bereits aktuell (Demo).');
+  }
+
   async reboot() {
     this.offlineUntil = Date.now() + 2200;
   }

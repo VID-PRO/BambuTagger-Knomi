@@ -1,9 +1,11 @@
 #include "webserver.h"
 
 #include <ArduinoJson.h>
+#include <ESP8266HTTPClient.h>
 #include <ESP8266WebServer.h>
 #include <ESP8266WiFi.h>
 #include <Updater.h>
+#include <WiFiClientSecure.h>
 #include <string.h>
 
 #include "app.h"
@@ -297,6 +299,221 @@ static void handleOtaPost() {
   }
 }
 
+// ─────────────────────────── GitHub release OTA ───────────────────────────
+// Assets published by VID-PRO/BambuTagger-Knomi:
+//   firmware.bin            app image for Knomi (ESP32)
+//   BambuTagger-MiniTV.bin  app image for the ESP8266 MiniTV (this firmware)
+struct MvReleaseInfo {
+  bool ok = false;
+  String tag;
+  String url;
+  int size = 0;
+  bool update = false;
+  String error;
+};
+
+static bool mvVerNewer(const String &a, const String &b) {
+  auto parse = [](const String &s, int out[3]) {
+    out[0] = out[1] = out[2] = 0;
+    int comp = 0;
+    for (size_t i = 0; i < s.length() && comp < 3; i++) {
+      char c = s[i];
+      if (c == '.') comp++;
+      else if (c >= '0' && c <= '9') out[comp] = out[comp] * 10 + (c - '0');
+    }
+  };
+  int va[3], vb[3];
+  parse(a, va);
+  parse(b, vb);
+  for (int k = 0; k < 3; k++) {
+    if (va[k] != vb[k]) return va[k] > vb[k];
+  }
+  return false;
+}
+
+static MvReleaseInfo mvFetchLatest() {
+  MvReleaseInfo r;
+  if (!g_wifiConnected) {
+    r.error = "Keine WLAN-Verbindung.";
+    return r;
+  }
+  WiFiClientSecure client;
+  client.setInsecure();
+  client.setBufferSizes(4096, 512);
+  HTTPClient http;
+  http.setTimeout(15000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-Knomi/releases/latest")) {
+    r.error = "GitHub-Verbindung fehlgeschlagen.";
+    return r;
+  }
+  http.addHeader("User-Agent", "BambuTagger-MiniTV/" MINITV_VERSION);
+  http.addHeader("Accept", "application/vnd.github+json");
+  int code = http.GET();
+  if (code != 200) {
+    r.error = String("GitHub API HTTP ") + code;
+    http.end();
+    client.stop();
+    return r;
+  }
+  JsonDocument filter;
+  filter["tag_name"] = true;
+  JsonObject fa = filter["assets"][0].to<JsonObject>();
+  fa["name"] = true;
+  fa["browser_download_url"] = true;
+  fa["size"] = true;
+  JsonDocument doc;
+  DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  http.end();
+  client.stop();
+  if (err) {
+    r.error = String("JSON: ") + err.c_str();
+    return r;
+  }
+  String tag = doc["tag_name"] | "";
+  if (tag.startsWith("v") || tag.startsWith("V")) tag = tag.substring(1);
+  if (!tag.length()) {
+    r.error = "Kein Release-Tag gefunden.";
+    return r;
+  }
+  for (JsonObject asset : doc["assets"].as<JsonArray>()) {
+    String name = asset["name"] | "";
+    if (name == "BambuTagger-MiniTV.bin") {
+      r.url = asset["browser_download_url"] | "";
+      r.size = asset["size"] | 0;
+      break;
+    }
+  }
+  if (!r.url.length()) {
+    r.error = "Release enthält keine BambuTagger-MiniTV.bin.";
+    return r;
+  }
+  r.tag = tag;
+  r.ok = true;
+  r.update = mvVerNewer(tag, MINITV_VERSION);
+  return r;
+}
+
+static void ghResumeClient() {
+  if (g_wifiConnected && g_cfg.printerHost[0] && g_cfg.printerSerial[0] &&
+      g_client.link().state == LINK_DISABLED) {
+    g_client.configure(g_cfg);
+  }
+}
+
+static void handleApiOtaCheck() {
+  g_client.stop();  // free TLS/MQTT heap for the GitHub HTTPS request
+  MvReleaseInfo info = mvFetchLatest();
+  ghResumeClient();
+  JsonDocument doc;
+  doc["current"] = String("v") + MINITV_VERSION;
+  doc["ok"] = info.ok;
+  if (info.ok) {
+    doc["latest"] = info.tag;
+    doc["update"] = info.update;
+    doc["size"] = info.size;
+  } else {
+    doc["error"] = info.error;
+  }
+  sendJson(200, doc);
+}
+
+static void handleApiOtaGithub() {
+  if (!g_wifiConnected) {
+    sendError(400, "Keine WLAN-Verbindung.");
+    return;
+  }
+  g_client.stop();
+  MvReleaseInfo info = mvFetchLatest();
+  if (!info.ok) {
+    ghResumeClient();
+    sendError(502, info.error.c_str());
+    return;
+  }
+  if (!info.update) {
+    ghResumeClient();
+    sendError(409, "Bereits aktuell.");
+    return;
+  }
+  Serial.printf("[OTA] GitHub update start: %s (%d bytes)\n", info.tag.c_str(), info.size);
+
+  WiFiClientSecure client;
+  client.setInsecure();
+  client.setBufferSizes(4096, 512);
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  if (!http.begin(client, info.url)) {
+    client.stop();
+    ghResumeClient();
+    sendError(502, "Download-Verbindung fehlgeschlagen.");
+    return;
+  }
+  http.addHeader("User-Agent", "BambuTagger-MiniTV/" MINITV_VERSION);
+  int code = http.GET();
+  if (code != 200) {
+    http.end();
+    client.stop();
+    ghResumeClient();
+    char msg[48];
+    snprintf(msg, sizeof(msg), "Download-Fehler (HTTP %d)", code);
+    sendError(502, msg);
+    return;
+  }
+  int contentSize = http.getSize();
+  uint32_t total = info.size > 0 ? (uint32_t)info.size : (contentSize > 0 ? (uint32_t)contentSize : 0);
+  uint32_t beginSize = total > 0 ? total : ((ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000);
+  if (!Update.begin(beginSize)) {
+    String e = Update.getErrorString();
+    http.end();
+    client.stop();
+    ghResumeClient();
+    sendError(500, e.c_str());
+    return;
+  }
+  WiFiClient *stream = http.getStreamPtr();
+  uint8_t buf[1024];
+  uint32_t written = 0;
+  bool ok = true;
+  const uint32_t t0 = millis();
+  while (http.connected() && (contentSize <= 0 || (int)written < contentSize)) {
+    if (millis() - t0 > 120000UL) { ok = false; break; }
+    int avail = stream->available();
+    if (avail > 0) {
+      int toRead = avail > (int)sizeof(buf) ? (int)sizeof(buf) : avail;
+      int n = stream->readBytes(buf, toRead);
+      if (n <= 0) break;
+      if (Update.write(buf, n) != (size_t)n) { ok = false; break; }
+      written += (uint32_t)n;
+    } else {
+      delay(2);
+      if (contentSize <= 0 && !http.connected()) break;
+    }
+    if (contentSize <= 0 && !http.connected()) break;
+  }
+  http.end();
+  client.stop();
+  if (!ok || written == 0) {
+    Update.end();
+    ghResumeClient();
+    sendError(500, "Download oder Schreiben fehlgeschlagen.");
+    return;
+  }
+  if (!Update.end(true)) {
+    String e = Update.getErrorString();
+    ghResumeClient();
+    sendError(500, e.c_str());
+    return;
+  }
+  JsonDocument resp;
+  resp["ok"] = true;
+  resp["tag"] = info.tag;
+  resp["size"] = written;
+  sendJson(200, resp);
+  Serial.println("[OTA] GitHub update written, rebooting...");
+  g_rebootAt = millis() + 1500;
+}
+
 void webServerBegin() {
   s_server.on("/", HTTP_GET, handleRoot);
   s_server.on("/index.html", HTTP_GET, handleRoot);
@@ -308,6 +525,8 @@ void webServerBegin() {
   s_server.on("/api/reboot", HTTP_POST, handleApiReboot);
   s_server.on("/api/reset", HTTP_POST, handleApiReset);
   s_server.on("/api/ota", HTTP_POST, handleOtaPost, handleOtaUpload);
+  s_server.on("/api/ota/check", HTTP_GET, handleApiOtaCheck);
+  s_server.on("/api/ota/github", HTTP_POST, handleApiOtaGithub);
   s_server.onNotFound(handleNotFound);
   s_server.begin();
 }

@@ -479,7 +479,7 @@ static void drawSetupView(const ScreenModel &m) {
   char ap[48];
   snprintf(ap, sizeof(ap), "AP: %.32s", m.subtitle[0] ? m.subtitle : MINITV_AP_SSID);
   drawCentered(ap, 152, 2, g_pal.muted, 26);
-  drawCentered("Open in browser:", 172, 2, g_pal.muted, 24);
+  drawCentered("PW: " MINITV_AP_PASS, 172, 2, g_pal.muted, 24);
   drawCentered(m.footer, 202, 2, g_pal.accent, 26);
 }
 

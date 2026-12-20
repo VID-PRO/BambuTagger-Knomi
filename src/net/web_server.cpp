@@ -2,10 +2,12 @@
 
 #include <ArduinoJson.h>
 #include <DNSServer.h>
+#include <HTTPClient.h>
 #include <LittleFS.h>
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <stdio.h>
@@ -1044,6 +1046,218 @@ void handleOtaPost() {
   scheduleReboot(1200);
 }
 
+// ---- GitHub release OTA -----------------------------------------------------
+
+struct GhReleaseInfo {
+  bool ok = false;
+  String tag;
+  String url;
+  int size = 0;
+  bool update = false;
+  String error;
+};
+
+static bool releaseVerNewer(const String &a, const String &b) {
+  auto parse = [](const String &s, int out[3]) {
+    out[0] = out[1] = out[2] = 0;
+    int comp = 0;
+    for (size_t i = 0; i < s.length() && comp < 3; i++) {
+      char c = s[i];
+      if (c == '.') comp++;
+      else if (c >= '0' && c <= '9') out[comp] = out[comp] * 10 + (c - '0');
+    }
+  };
+  int va[3], vb[3];
+  parse(a, va);
+  parse(b, vb);
+  for (int i = 0; i < 3; i++) {
+    if (va[i] != vb[i]) return va[i] > vb[i];
+  }
+  return false;
+}
+
+static GhReleaseInfo ghFetchLatestRelease() {
+  GhReleaseInfo r;
+  if (WiFi.status() != WL_CONNECTED) {
+    r.error = "Keine WLAN-Verbindung.";
+    return r;
+  }
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(12000);
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-Knomi/releases/latest")) {
+    r.error = "GitHub-Verbindung fehlgeschlagen.";
+    return r;
+  }
+  http.addHeader("User-Agent", "BambuTagger-Knomi");
+  http.addHeader("Accept", "application/vnd.github+json");
+  int code = http.GET();
+  if (code != 200) {
+    r.error = String("GitHub API HTTP ") + code;
+    http.end();
+    return r;
+  }
+  JsonDocument filter;
+  filter["tag_name"] = true;
+  JsonObject fa = filter["assets"][0].to<JsonObject>();
+  fa["name"] = true;
+  fa["browser_download_url"] = true;
+  fa["size"] = true;
+  JsonDocument doc;
+  DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  http.end();
+  if (err) {
+    r.error = String("JSON: ") + err.c_str();
+    return r;
+  }
+  String tag = doc["tag_name"] | "";
+  if (tag.startsWith("v") || tag.startsWith("V")) tag = tag.substring(1);
+  if (!tag.length()) {
+    r.error = "Kein Release-Tag gefunden.";
+    return r;
+  }
+  for (JsonObject asset : doc["assets"].as<JsonArray>()) {
+    String name = asset["name"] | "";
+    if (name == "firmware.bin") {
+      r.url = asset["browser_download_url"] | "";
+      r.size = asset["size"] | 0;
+      break;
+    }
+  }
+  if (!r.url.length()) {
+    r.error = "Release enthält keine firmware.bin.";
+    return r;
+  }
+  String cur = KNOMI_VERSION;
+  if (cur.startsWith("v") || cur.startsWith("V")) cur = cur.substring(1);
+  r.tag = tag;
+  r.ok = true;
+  r.update = releaseVerNewer(tag, cur);
+  return r;
+}
+
+void handleOtaCheck() {
+  GhReleaseInfo info = ghFetchLatestRelease();
+  JsonDocument doc;
+  doc["current"] = String("v") + KNOMI_VERSION;
+  if (!info.ok) {
+    doc["ok"] = false;
+    doc["error"] = info.error;
+    return sendJson(200, doc);
+  }
+  doc["ok"] = true;
+  doc["latest"] = info.tag;
+  doc["update"] = info.update;
+  doc["size"] = info.size;
+  sendJson(200, doc);
+}
+
+void handleOtaGithub() {
+  GhReleaseInfo info = ghFetchLatestRelease();
+  if (!info.ok) return sendError(502, info.error.c_str());
+  if (!info.update) return sendError(409, "Bereits aktuell.");
+
+  memset(&s_otaUp, 0, sizeof(s_otaUp));
+  s_otaUp.active = true;
+  s_otaUp.total = info.size > 0 ? (size_t)info.size : 0;
+  {
+    StateGuard g;
+    stateRaw().otaActive = true;
+    stateRaw().otaProgress = 0;
+    stateRaw().otaError[0] = '\0';
+  }
+  LOG_I("OTA GitHub update started: %s (%d bytes)", info.tag.c_str(), info.size);
+
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+  if (!http.begin(client, info.url)) {
+    failOta("Download-Verbindung fehlgeschlagen");
+    return sendError(502, s_otaUp.error);
+  }
+  http.addHeader("User-Agent", "BambuTagger-Knomi");
+  int code = http.GET();
+  if (code != 200) {
+    http.end();
+    char msg[64];
+    snprintf(msg, sizeof(msg), "Download-Fehler (HTTP %d)", code);
+    failOta(msg);
+    return sendError(502, s_otaUp.error);
+  }
+  int contentSize = http.getSize();
+  if (s_otaUp.total == 0 && contentSize > 0) s_otaUp.total = (size_t)contentSize;
+  if (!Update.begin(s_otaUp.total > 0 ? s_otaUp.total : UPDATE_SIZE_UNKNOWN)) {
+    http.end();
+    failOta(Update.errorString());
+    return sendError(500, s_otaUp.error);
+  }
+
+  WiFiClient *stream = http.getStreamPtr();
+  uint8_t *buf = (uint8_t *)malloc(1024);
+  if (!buf) {
+    http.end();
+    Update.abort();
+    failOta("Speicherreservierung fehlgeschlagen");
+    return sendError(500, s_otaUp.error);
+  }
+  bool writeOk = true;
+  const uint32_t t0 = millis();
+  while (http.connected() && (contentSize <= 4 || s_otaUp.written < (size_t)contentSize)) {
+    if (millis() - t0 > 120000UL) { writeOk = false; break; }
+    int avail = stream->available();
+    if (avail > 0) {
+      int toRead = avail > 1024 ? 1024 : avail;
+      int n = stream->readBytes(buf, toRead);
+      if (n <= 0) break;
+      if (Update.write(buf, n) != (size_t)n) {
+        writeOk = false;
+        failOta(Update.errorString());
+        break;
+      }
+      s_otaUp.written += (size_t)n;
+      if (s_otaUp.total > 0) {
+        size_t p = s_otaUp.written * 100 / s_otaUp.total;
+        uint8_t pct = (uint8_t)(p > 99 ? 99 : p);
+        StateGuard g;
+        stateRaw().otaProgress = pct;
+      }
+    } else {
+      delay(2);
+    }
+    if (contentSize <= 4 && !http.connected()) break;
+  }
+  free(buf);
+  http.end();
+
+  if (!writeOk || s_otaUp.written == 0) {
+    Update.abort();
+    if (!s_otaUp.failed) failOta("Download abgebrochen");
+    return sendError(500, s_otaUp.error);
+  }
+  if (!Update.end(true)) {
+    failOta(Update.errorString());
+    return sendError(500, s_otaUp.error);
+  }
+  s_otaUp.active = false;
+  s_otaUp.ok = true;
+  {
+    StateGuard g;
+    stateRaw().otaActive = false;
+    stateRaw().otaProgress = 100;
+    stateRaw().otaError[0] = '\0';
+  }
+  JsonDocument doc;
+  doc["ok"] = true;
+  doc["tag"] = info.tag;
+  sendJson(200, doc);
+  LOG_I("OTA GitHub update successful (%s) - rebooting in 1.2 s", info.tag.c_str());
+  scheduleReboot(1200);
+}
+
 // ---- System -----------------------------------------------------------------
 
 void handleReboot() {
@@ -1147,6 +1361,8 @@ void setupRoutes() {
   server.on("/api/system/reset", HTTP_POST, handleReset);
 
   server.on("/api/ota", HTTP_POST, handleOtaPost, handleOtaUpload);
+  server.on("/api/ota/check", HTTP_GET, handleOtaCheck);
+  server.on("/api/ota/github", HTTP_POST, handleOtaGithub);
 
   for (int i = 0; i < (int)UI_REACTION_COUNT; i++) {
     char path[48], gifPath[52];

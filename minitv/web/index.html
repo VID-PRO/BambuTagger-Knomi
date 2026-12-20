@@ -162,7 +162,7 @@ footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:22px}
       <form id="configForm" autocomplete="off">
         <div class="card form-card">
           <h2>WLAN</h2>
-          <div class="sub">Hotspot-Fallback ohne WLAN: <b>BambuTagger-MiniTV</b> (offen) · <b>http://192.168.4.1</b></div>
+          <div class="sub">Hotspot-Fallback ohne WLAN: <b>BambuTagger-MiniTV</b> (Passwort <b>987654321</b>) · <b>http://192.168.4.1</b></div>
           <div class="form-grid">
             <div class="field">
               <label for="wifiSsid">WLAN-Name (SSID)</label>
@@ -267,6 +267,17 @@ footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:22px}
       </form>
 
       <div class="card form-card">
+        <h2>GitHub-Release-Update</h2>
+        <div class="sub">Prüft das neueste Release von <b>VID-PRO/BambuTagger-Knomi</b> und lädt <b>BambuTagger-MiniTV.bin</b> direkt auf das Gerät. WLAN mit Internetzugang nötig; das Drucker-MQTT wird währenddessen kurz pausiert.</div>
+        <div class="ota-row">
+          <button type="button" class="btn" id="btnGhCheck">Release prüfen</button>
+          <button type="button" class="btn primary" id="btnGhInstall" disabled>Update installieren</button>
+        </div>
+        <div class="ota-progress" id="ghProgress"><span id="ghBar"></span></div>
+        <div class="ota-state" id="ghState">Noch nicht geprüft.</div>
+      </div>
+
+      <div class="card form-card">
         <h2>Firmware-Update (OTA)</h2>
         <div class="sub">Neue Firmware-<b>.bin</b> direkt über WLAN einspielen – ohne USB-Kabel. Das MiniTV startet nach dem Upload automatisch neu. Alternativ ist ein Netzwerk-Update per ArduinoOTA auf Port 8266 möglich.</div>
         <div class="ota-row">
@@ -301,6 +312,7 @@ const THEMES = {
 };
 const PREVIEW_LABELS = {'':'Live','printing':'Druckt','paused':'Pausiert','finished':'Fertig','failed':'Fehler','idle':'Bereit','heating_nozzle':'Düse heizt','heating_bed':'Bett heizt'};
 let lastStatus = null, configLoaded = false, previewId = '', otaBusy = false;
+let ghRelease = null, ghBusy = false;
 
 const $ = id => document.getElementById(id);
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -379,7 +391,7 @@ function previewContent(m, t, toneCol, state){
   } else if (state === 'setup') {
     html += statusRow(t.accent);
     html += `<div class="pv-box"><b>BambuTagger</b><span>MiniTV</span></div>`;
-    html += `<div class="pv pv-ap">AP: ${esc(m.subtitle||'BambuTagger-MiniTV')}</div><div class="pv pv-open">Open in browser:</div><div class="pv pv-url">${esc(m.footer||'http://192.168.4.1')}</div>`;
+    html += `<div class="pv pv-ap">AP: ${esc(m.subtitle||'BambuTagger-MiniTV')}</div><div class="pv pv-open">PW: 987654321</div><div class="pv pv-url">${esc(m.footer||'http://192.168.4.1')}</div>`;
   } else if (state === 'no_printer') {
     html += statusRow(t.accent);
     html += `<div class="pv pv-ready" style="top:95px">${esc(m.title||'No printer')}</div><div class="pv pv-ready-sub" style="top:137px;font-size:14px">${esc(m.subtitle||'Open the web UI')}</div>`;
@@ -567,6 +579,58 @@ async function postAction(path, title, text){
   } catch (e) { toast(e.message, true); }
 }
 
+async function checkGithub(silent){
+  if (ghBusy) return;
+  $('ghState').textContent = 'Prüfe GitHub-Release … (MQTT wird kurz pausiert)';
+  $('btnGhCheck').disabled = true;
+  try {
+    const r = await fetch('/api/ota/check', {cache:'no-store'});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'GitHub-Abfrage fehlgeschlagen');
+    ghRelease = j;
+    const cur = String(j.current || '').replace(/^v/, '');
+    $('ghState').textContent = 'Installiert v' + cur + ' · Neuestes Release ' + j.latest +
+      (j.update ? ' · Update verfügbar' + (j.size ? ' (' + Math.max(1, Math.round(j.size / 1024)) + ' KB)' : '') : ' · Aktuell');
+    $('btnGhInstall').disabled = !j.update || ghBusy;
+  } catch (e) {
+    ghRelease = null;
+    $('ghState').textContent = 'Fehler: ' + e.message;
+    $('btnGhInstall').disabled = true;
+    if (!silent) toast('Release-Prüfung fehlgeschlagen: ' + e.message, true);
+  } finally {
+    $('btnGhCheck').disabled = ghBusy;
+  }
+}
+
+function installGithub(){
+  if (ghBusy || !ghRelease || !ghRelease.update) return;
+  if (!confirm('Firmware ' + ghRelease.latest + ' von GitHub herunterladen und installieren? Das MiniTV startet danach neu.')) return;
+  ghBusy = true; otaBusy = true;
+  $('btnGhCheck').disabled = true; $('btnGhInstall').disabled = true; $('btnOta').disabled = true;
+  $('ghProgress').classList.add('active');
+  $('ghBar').style.width = '100%';
+  $('ghState').textContent = 'Lade ' + ghRelease.latest + ' von GitHub und schreibe Firmware … (ca. 1–2 Minuten)';
+  fetch('/api/ota/github', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+    .then(async (r) => {
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('HTTP ' + r.status));
+      return j;
+    })
+    .then((j) => {
+      $('ghState').textContent = 'Update erfolgreich (v' + String(j.tag || '').replace(/^v/, '') + ') – Gerät startet neu …';
+      scheduleReboot('Firmware-Update erfolgreich', 'Das MiniTV startet neu und verbindet sich wieder mit dem WLAN. Die Seite verbindet sich danach automatisch neu.');
+    })
+    .catch((e) => {
+      $('ghState').textContent = 'Fehler: ' + e.message;
+      toast('GitHub-Update fehlgeschlagen: ' + e.message, true);
+      ghBusy = false; otaBusy = false;
+      $('btnGhCheck').disabled = false; $('btnOta').disabled = false;
+      if (ghRelease && ghRelease.update) $('btnGhInstall').disabled = false;
+      $('ghProgress').classList.remove('active');
+      refreshStatus();
+    });
+}
+
 function uploadOta(){
   if (otaBusy) return;
   const input = $('otaFile');
@@ -619,6 +683,8 @@ document.addEventListener('DOMContentLoaded', () => {
   refreshStatus();
   setInterval(refreshStatus, 1500);
   $('btnOta').addEventListener('click', uploadOta);
+  $('btnGhCheck').addEventListener('click', () => checkGithub(false));
+  $('btnGhInstall').addEventListener('click', installGithub);
 
   $('configForm').addEventListener('submit', saveConfig);
   $('theme').addEventListener('change', () => {

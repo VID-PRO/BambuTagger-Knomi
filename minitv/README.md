@@ -11,7 +11,7 @@ Eigenständiger Knomi-Port für das **ESP Mini TV / SmallTV** mit **ESP-12F (ESP
 - **6 Designs + eigene Akzentfarbe**, Helligkeit (PWM), 180°-Drehung, Uhr/Datum (NTP, UTC-Offset), Temperaturen/Auftrag/Uhr ein-/ausblendbar
 - **Web-Konfiguration mit Live-Vorschau:** Status, WLAN, Drucker, Display-Einstellungen, Vorschau-Buttons für alle Zustände, Neustart und Werkseinstellungen – mit BambuTagger-Logo und Favicon
 - **OTA-Firmwareupdate:** neue `.bin` direkt in der Weboberfläche hochladen (oder per ArduinoOTA auf Port 8266) – danach startet das MiniTV automatisch neu
-- **Hotspot-Fallback:** ohne WLAN öffnet das MiniTV den offenen Hotspot `BambuTagger-MiniTV` unter `http://192.168.4.1`
+- **Hotspot-Fallback:** ohne WLAN öffnet das MiniTV den WPA2-Hotspot `BambuTagger-MiniTV` (Passwort `987654321`) unter `http://192.168.4.1`
 - **mDNS:** im WLAN erreichbar unter `http://<hostname>.local` (Standard `bambutagger-minitv.local`)
 
 ## Hardware & Pinbelegung
@@ -58,7 +58,7 @@ Das ESP-12F hat keinen automatischen Reset über den seriellen Bootloader wie ei
 
 Nach dem ersten Start:
 
-1. Mit dem Hotspot **BambuTagger-MiniTV** verbinden und `http://192.168.4.1` öffnen.
+1. Mit dem Hotspot **BambuTagger-MiniTV** (Passwort `987654321`) verbinden und `http://192.168.4.1` öffnen.
 2. WLAN, Drucker-IP/Hostname, Seriennummer, Zugangscode und Anzeigenamen eintragen und speichern – das Gerät startet neu und verbindet sich mit dem WLAN.
 3. Im WLAN die Oberfläche unter `http://bambutagger-minitv.local` (oder der angezeigten IP) öffnen.
 

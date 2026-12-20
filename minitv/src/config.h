@@ -5,6 +5,7 @@
 #define MINITV_VERSION   "1.0.0"
 #define MINITV_HOSTNAME  "bambutagger-minitv"
 #define MINITV_AP_SSID   "BambuTagger-MiniTV"
+#define MINITV_AP_PASS   "987654321"
 
 struct AppConfig {
   // WiFi

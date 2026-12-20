@@ -50,6 +50,8 @@ interface KnomiContextValue {
   uploadReaction(slot: ReactionId, file: Blob, filename: string): Promise<ReactionOverride>;
   deleteReaction(slot: ReactionId): Promise<void>;
   uploadFirmware(file: File, onProgress: (pct: number) => void): Promise<void>;
+  checkRelease(): Promise<import('./types').ReleaseInfo>;
+  updateFromGithub(): Promise<{ tag?: string }>;
   reboot(): Promise<void>;
   factoryReset(): Promise<void>;
   getLogs(): Promise<LogLine[]>;
@@ -355,6 +357,16 @@ export function KnomiProvider({ children }: { children: React.ReactNode }) {
     [requireBackend],
   );
 
+  const checkRelease = useCallback(
+    () => requireBackend().checkRelease(),
+    [requireBackend],
+  );
+
+  const updateFromGithub = useCallback(
+    () => requireBackend().updateFromGithub(),
+    [requireBackend],
+  );
+
   const reboot = useCallback(async () => {
     const b = requireBackend();
     try {
@@ -473,6 +485,8 @@ export function KnomiProvider({ children }: { children: React.ReactNode }) {
     uploadReaction,
     deleteReaction,
     uploadFirmware,
+    checkRelease,
+    updateFromGithub,
     reboot,
     factoryReset,
     getLogs,

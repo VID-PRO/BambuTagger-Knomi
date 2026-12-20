@@ -62,11 +62,25 @@ jobs:
           ls -l dist/BambuTagger-Knomi.bin
           sha256sum dist/BambuTagger-Knomi.bin
 
+      - name: Prepare OTA app image
+        run: |
+          cp .pio/build/panda_knomi/firmware.bin dist/firmware.bin
+          ls -l dist/firmware.bin
+
+      - name: Build MiniTV (ESP8266) OTA image
+        run: |
+          pio run -d minitv
+          cp minitv/.pio/build/mini_tv/firmware.bin dist/BambuTagger-MiniTV.bin
+          ls -l dist/BambuTagger-MiniTV.bin
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: BambuTagger-Knomi-factory-image
-          path: dist/BambuTagger-Knomi.bin
+          path: |
+            dist/BambuTagger-Knomi.bin
+            dist/firmware.bin
+            dist/BambuTagger-MiniTV.bin
           if-no-files-found: error
 
       - name: Attach factory image to release
@@ -74,4 +88,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/BambuTagger-Knomi.bin --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/BambuTagger-Knomi.bin dist/firmware.bin dist/BambuTagger-MiniTV.bin --clobber

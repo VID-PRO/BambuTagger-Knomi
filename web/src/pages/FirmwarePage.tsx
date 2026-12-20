@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Cpu, FileUp, HardDrive, RefreshCw, RotateCcw, ScrollText, ShieldAlert, Terminal, UploadCloud } from 'lucide-react';
+import { CloudDownload, Cpu, FileUp, HardDrive, RefreshCw, RotateCcw, ScrollText, ShieldAlert, Terminal, UploadCloud } from 'lucide-react';
 import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, MetaRow, Modal, ProgressBar, TextField, Toggle } from '../components/ui';
 import { formatBytes, formatUptime } from '../lib/format';
 import { useKnomi } from '../lib/store';
-import type { LogLine } from '../lib/types';
+import type { LogLine, ReleaseInfo } from '../lib/types';
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 const MAX_FW_BYTES = 4.5 * 1024 * 1024;
 
 type OtaPhase = 'idle' | 'uploading' | 'installing' | 'done' | 'error';
+type GhPhase = 'idle' | 'checking' | 'starting' | 'installing' | 'done' | 'error';
 
 export function FirmwarePage() {
   const k = useKnomi();
@@ -22,6 +23,30 @@ export function FirmwarePage() {
   const [otaError, setOtaError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const [ghRelease, setGhRelease] = useState<ReleaseInfo | null>(null);
+  const [ghPhase, setGhPhase] = useState<GhPhase>('idle');
+  const [ghError, setGhError] = useState<string | null>(null);
+
+  const checkRelease = async (silent = false) => {
+    if (!k.backend) return;
+    if (!silent) setGhError(null);
+    setGhPhase((p) => (p === 'installing' || p === 'starting' ? p : 'checking'));
+    try {
+      const r = await k.checkRelease();
+      setGhRelease(r);
+      setGhError(null);
+      setGhPhase((p) => (p === 'installing' || p === 'starting' ? p : 'idle'));
+    } catch (e) {
+      setGhError(e instanceof Error ? e.message : String(e));
+      setGhPhase((p) => (p === 'installing' || p === 'starting' ? p : 'error'));
+    }
+  };
+
+  useEffect(() => {
+    void checkRelease(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [rebootOpen, setRebootOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
@@ -129,6 +154,52 @@ export function FirmwarePage() {
     }
   };
 
+  const ghBusy = ghPhase === 'starting' || ghPhase === 'installing';
+  const ghStatusText =
+    ghPhase === 'starting'
+      ? 'Verbindung zu GitHub wird aufgebaut …'
+      : ghPhase === 'installing'
+        ? 'Update wird geladen und geschrieben, Gerät startet neu …'
+        : '';
+
+  const installFromGithub = async () => {
+    const backend = k.backend;
+    if (!backend) return;
+    setGhError(null);
+    setGhPhase('starting');
+    try {
+      await k.updateFromGithub();
+      setGhPhase('installing');
+      const t0 = Date.now();
+      let sawOffline = false;
+      let back = false;
+      await sleep(1200);
+      while (Date.now() - t0 < 90000) {
+        try {
+          await backend.getStatus();
+          if (sawOffline || Date.now() - t0 > 6500) {
+            back = true;
+            break;
+          }
+        } catch {
+          sawOffline = true;
+        }
+        await sleep(700);
+      }
+      if (!back) {
+        throw new Error('Das Gerät hat sich nach dem Update nicht wieder gemeldet. Bitte Strom prüfen und die Seite neu laden.');
+      }
+      await k.refresh();
+      setGhRelease((r) => (r ? { ...r, update: false } : r));
+      setGhPhase('done');
+      k.toast('Firmware-Update von GitHub erfolgreich abgeschlossen', 'ok');
+    } catch (e) {
+      setGhError(e instanceof Error ? e.message : String(e));
+      setGhPhase('error');
+      void k.refresh();
+    }
+  };
+
   const doReset = async () => {
     if (resetText.trim().toUpperCase() !== 'RESET') return;
     setResetting(true);
@@ -198,6 +269,78 @@ export function FirmwarePage() {
           </div>
         </Card>
       </div>
+
+      <Card
+        eyebrow="GITHUB-RELEASE"
+        title="Ein-Klick-Update"
+        subtitle="Prüft das neueste Release auf GitHub und installiert die passende firmware.bin direkt auf dem Knomi."
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<RefreshCw size={14} />}
+            onClick={() => void checkRelease()}
+            loading={ghPhase === 'checking'}
+            disabled={ghBusy}
+          >
+            Erneut prüfen
+          </Button>
+        }
+      >
+        <div className="rel-row">
+          <div className="rel-versions">
+            <div className="rel-version">
+              <span className="field-label">Installiert</span>
+              <strong>v{m.version}</strong>
+            </div>
+            <div className="rel-version">
+              <span className="field-label">Neuestes Release</span>
+              <strong className="tone-text-accent">
+                {ghRelease ? ghRelease.latest : ghPhase === 'checking' ? 'Prüfe …' : '—'}
+              </strong>
+            </div>
+            {ghRelease && ghPhase !== 'checking' && (
+              <Badge tone={ghRelease.update ? 'warning' : 'accent'} dot>
+                {ghRelease.update ? 'Update verfügbar' : 'Aktuell'}
+              </Badge>
+            )}
+          </div>
+          {ghStatusText && (
+            <div className="ota-progress">
+              <div className="slider-head">
+                <span className="field-label">{ghStatusText}</span>
+                <span className="slider-value">Bitte warten</span>
+              </div>
+              <ProgressBar value={100} tone="accent" />
+            </div>
+          )}
+          {ghError && (
+            <Callout tone="danger" title="GitHub-Update nicht möglich">
+              {ghError}
+            </Callout>
+          )}
+          {ghPhase === 'done' && (
+            <Callout tone="success" title="Update abgeschlossen">
+              Das Knomi läuft mit der neuen Firmware. Deine Einstellungen und Reaktionen bleiben erhalten.
+            </Callout>
+          )}
+        </div>
+        <div className="hero-actions">
+          <Button
+            icon={<CloudDownload size={16} />}
+            onClick={() => void installFromGithub()}
+            loading={ghBusy}
+            disabled={ghBusy || !ghRelease || !ghRelease.update}
+          >
+            {ghBusy
+              ? 'Update läuft …'
+              : ghRelease?.update
+                ? `Version ${ghRelease.latest} installieren`
+                : 'Kein Update verfügbar'}
+          </Button>
+          <span className="muted small">Erfordert eine aktive WLAN-Verbindung mit Internetzugang zu GitHub.</span>
+        </div>
+      </Card>
 
       <Card
         eyebrow="FIRMWARE-UPDATE"
