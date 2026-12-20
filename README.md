@@ -111,6 +111,9 @@ Die Firmware ist für das **BIGTREETECH Panda Knomi** (ESP32-WROVER) ausgelegt:
 > [!TIP]
 > **Auf echter Hardware getestet:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) an einem Bambu Lab P2S – WLAN, Captive-Portal-Hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, Live-Status inkl. AMS-Daten, Web-Oberfläche, Vorschau-Umschaltung und GIF-Upload/Reset auf dem Gerät wurden verifiziert.
 
+> [!NOTE]
+> **ESP Mini TV / SmallTV (ESP8266):** Für das kleine 240×240-Display mit ESP-12F (4 MB Flash, keine Tasten) gibt es den schlanken, eigenständigen Knomi-Port **[minitv/](minitv/README.md)** – mit derselben Knomi-Optik im quadratischen Layout, direkter MQTT/TLS-Verbindung zum Drucker und Web-Konfiguration inklusive Live-Vorschau.
+
 ---
 
 ## Installation

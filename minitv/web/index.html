@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BambuTagger MiniTV</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAgMAAAAOFJJnAAABhWlDQ1BJQ0MgcHJvZmlsZQAAKJF9kb9Lw0AcxV9bS6VUHawg4pChOrWLijiWKhbBQmkrtOpgcukvaNKQpLg4Cq4FB38sVh1cnHV1cBUEwR8g/gHipOgiJX4vKbSI8eC4D+/uPe7eAd5WjSlGXxxQVFPPJBNCvrAqBF7hRxAjGERUZIaWyi7m4Dq+7uHh612MZ7mf+3MMyEWDAR6BOM403STeIJ7dNDXO+8RhVhFl4nPiqE4XJH7kuuTwG+eyzV6eGdZzmXniMLFQ7mGph1lFV4hniCOyolK+N++wzHmLs1JrsM49+QtDRXUly3Wa40hiCSmkIUBCA1XUYCJGq0qKgQztJ1z8Y7Y/TS6JXFUwciygDgWi7Qf/g9/dGqXpKScplAD8L5b1MQEEdoF207K+jy2rfQL4noErteuvt4C5T9KbXS1yBAxtAxfXXU3aAy53gNEnTdRFW/LR9JZKwPsZfVMBGL4FgmtOb519nD4AOepq+QY4OAQmy5S97vLu/t7e/j3T6e8HrYRyvp7c8c0AAAAJUExURXIA83m/boC9efRkY8YAAAABdFJOUwBA5thmAAAAAWJLR0QAiAUdSAAAAL1JREFUGNNNkLEKg0AMhv8GHO52H0FR36SbCJHD6XASn+Lazb1XHG8R1Kds7kqLgZAvGZL/D3CJbXCp1sxTAs/cx5HmvWErUJhvYgsA9QJv6AAvzUqeXe5Au5qPNrMyL4GXslCuAppbK4B6AhkUDr6PUDpYBQiUgZw2Bs02KJsn4KVjgWLh+8idQbawVTwaqGeERwttfZv1coKMXrMgR2lFVcX9f2GIm5PUwpBL4omPOdlJBpNT9bOM87y+5AM/WTesHvLO9wAAAABJRU5ErkJggg==">
+<style>
+:root{
+  --bg:#070b0a; --panel:#0f1614; --panel2:#131d19; --line:#22312b; --text:#eef5f1; --muted:#8ea69c;
+  --accent:#2bd1a7; --accent2:#8ef5dc; --danger:#ff6b7a; --warn:#f5b955; --ok:#2bd1a7;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:radial-gradient(1100px 600px at 15% -10%,#123128 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.45}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:14px;min-width:300px}
+.brand-logo{height:34px;width:auto;display:block;flex:0 0 auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))}
+.brand-text{border-left:1px solid var(--line);padding-left:14px}
+.brand h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.2px;line-height:1.15}
+.brand small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.ota-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ota-row input[type=file]{flex:1;min-width:200px;background:#08100d;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px}
+.ota-row input[type=file]::file-selector-button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;margin-right:10px;cursor:pointer;font-size:12.5px}
+.ota-progress{display:none;height:10px;border-radius:5px;background:#08100d;border:1px solid var(--line);overflow:hidden;margin:12px 0 8px}
+.ota-progress.active{display:block}
+.ota-progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .15s}
+.ota-state{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.err{background:var(--danger)}
+.grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.chips{margin-left:0}}
+.card{background:linear-gradient(180deg,var(--panel),#0c1210);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h2{font-size:14px;margin:0 0 10px;letter-spacing:.35px;text-transform:uppercase;color:var(--accent)}
+.card .sub{color:var(--muted);font-size:12px;margin:-4px 0 12px}
+.preview-card{position:sticky;top:14px}
+.preview-wrap{display:flex;justify-content:center;margin:6px 0 14px}
+.mini-screen{width:240px;height:240px;position:relative;overflow:hidden;border-radius:10px;background:var(--pv-bg,#05100c);color:var(--pv-text,#f4f7f6);box-shadow:0 0 0 1px rgba(255,255,255,.06),0 18px 45px rgba(0,0,0,.55);font-family:Arial,'Segoe UI',sans-serif}
+.mini-screen .pv{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1.05}
+.pv-frame-layer{position:absolute;inset:0;pointer-events:none}
+.pv-frame-layer svg{display:block;width:240px;height:240px}
+.pv-run{animation:pvrun 1.8s linear infinite}
+@keyframes pvrun{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+.pv-status{top:22px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700}
+.pv-status i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.pv-job{top:54px;font-size:13px;color:var(--pv-muted)}
+.pv-plate{top:71px;font-size:13px;color:var(--pv-accent)}
+.pv-value{top:100px;font-size:52px;font-weight:700;line-height:1}
+.pv-value small{font-size:20px;vertical-align:9px;margin-left:2px}
+.pv-eta{top:152px;font-size:21px}
+.pv-layer{top:183px;font-size:13px;color:var(--pv-muted)}
+.pv-temps{top:203px;font-size:13px;color:var(--pv-muted)}
+.pv-temps b{color:var(--pv-text);font-weight:400}
+.pv-title-top{top:26px;font-size:13px;color:var(--pv-muted)}
+.pv-clock{top:74px;font-size:48px;font-weight:700;line-height:1}
+.pv-date{top:134px;font-size:20px;color:var(--pv-muted)}
+.pv-ready{top:86px;font-size:22px;font-weight:700}
+.pv-ready-sub{top:132px;font-size:14px;color:var(--pv-muted)}
+.pv-ctitle{top:96px;font-size:21px;font-weight:700}
+.pv-csub{top:135px;font-size:13px;color:var(--pv-muted)}
+.pv-cfooter{top:195px;font-size:13px;color:var(--pv-muted)}
+.pv-etitle{top:92px;font-size:21px;font-weight:700}
+.pv-esub{top:130px;font-size:13px;color:var(--pv-muted);white-space:normal;padding:0 16px;line-height:19px}
+.pv-box{position:absolute;left:20px;right:20px;top:48px;height:82px;border-radius:12px;background:var(--pv-track);border:1px solid var(--pv-accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.pv-box b{font-size:22px;color:var(--pv-accent)}
+.pv-box span{font-size:14px}
+.pv-ap{top:144px;font-size:13px;color:var(--pv-muted)}
+.pv-open{top:165px;font-size:13px;color:var(--pv-muted)}
+.pv-url{top:192px;font-size:14px;color:var(--pv-accent)}
+.preview-note{color:var(--muted);font-size:11.5px;text-align:center;margin:0 0 12px}
+.chips-row{display:flex;flex-wrap:wrap;gap:7px}
+.chips-row button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:7px 11px;font-size:12px;transition:.15s}
+.chips-row button:hover{border-color:var(--accent);color:var(--accent)}
+.chips-row button.active{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent);color:var(--accent)}
+.form-card{margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.form-grid,.form-grid.three{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:12px;color:var(--muted)}
+.field input[type=text],.field input[type=password],.field input[type=number],.field select{width:100%;background:#08100d;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13.5px;outline:none;transition:.15s}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent)}
+.field .hint{font-size:11px;color:var(--muted);opacity:.85}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding-top:20px}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.theme-row{display:flex;align-items:center;gap:10px}
+.theme-row input[type=color]{width:42px;height:34px;border:1px solid var(--line);border-radius:8px;background:#08100d;padding:2px;cursor:pointer}
+.theme-row input[type=color]:disabled{opacity:.35;cursor:not-allowed}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1;accent-color:var(--accent)}
+.range-row b{width:38px;text-align:right;color:var(--accent);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.btn{cursor:pointer;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:600;border:1px solid var(--line);background:var(--panel2);color:var(--text);transition:.15s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(180deg,#2bd1a7,#1fb58f);border-color:#2bd1a7;color:#04110d}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--danger);border-color:#4a2026;background:#1a0e10}
+.btn:disabled{opacity:.5;cursor:default}
+.status-line{font-size:12px;color:var(--muted);margin-left:auto}
+.hint-box{background:#0a1210;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted);font-size:12px;margin-top:12px}
+.hint-box b{color:var(--text);font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(2,6,5,.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.overlay.show{display:flex}
+.overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 30px;max-width:420px;text-align:center}
+.overlay h3{margin:0 0 8px;font-size:18px}
+.overlay p{margin:0;color:var(--muted);font-size:13px}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);padding:11px 14px;border-radius:10px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
+.toast.show{opacity:1;transform:none}
+.toast.err{border-left-color:var(--danger)}
+footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img class="brand-logo" src="data:image/png;base64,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" alt="BambuTagger">
+      <div class="brand-text">
+        <h1>MiniTV</h1>
+        <small>Knomi-Port für ESP8266 (ESP-12F) · 240×240 ST7789 · ohne Tasten</small>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip" id="chip-link"><span class="dot" id="dot-link"></span><b id="txt-link">Verbinde …</b></div>
+      <div class="chip" id="chip-wifi"><span class="dot" id="dot-wifi"></span><b id="txt-wifi">WLAN …</b></div>
+      <div class="chip">IP <b id="txt-ip">–</b></div>
+      <div class="chip">frei <b id="txt-heap">–</b></div>
+      <div class="chip">Version <b id="txt-ver">–</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card preview-card">
+      <h2>Live-Vorschau</h2>
+      <div class="sub">Spiegelt das quadratische Display in Echtzeit wider.</div>
+      <div class="preview-wrap">
+        <div class="mini-screen" id="miniScreen"></div>
+      </div>
+      <p class="preview-note" id="previewNote">Aktuell: Live</p>
+      <div class="chips-row" id="previewButtons">
+        <button type="button" data-preview="">Live</button>
+        <button type="button" data-preview="printing">Druckt</button>
+        <button type="button" data-preview="paused">Pausiert</button>
+        <button type="button" data-preview="finished">Fertig</button>
+        <button type="button" data-preview="failed">Fehler</button>
+        <button type="button" data-preview="idle">Bereit</button>
+        <button type="button" data-preview="heating_nozzle">Düse heizt</button>
+        <button type="button" data-preview="heating_bed">Bett heizt</button>
+      </div>
+      <div class="hint-box">
+        <b>Direkt verbunden:</b> Das MiniTV spricht eigenständig per MQTT/TLS (Port 8883) mit dem Drucker – ohne Cloud und ohne zusätzliche Bridge.
+      </div>
+    </div>
+
+    <div>
+      <form id="configForm" autocomplete="off">
+        <div class="card form-card">
+          <h2>WLAN</h2>
+          <div class="sub">Hotspot-Fallback ohne WLAN: <b>BambuTagger-MiniTV</b> (offen) · <b>http://192.168.4.1</b></div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="wifiSsid">WLAN-Name (SSID)</label>
+              <input type="text" id="wifiSsid" maxlength="32" spellcheck="false">
+              <span class="hint">Nur 2,4 GHz wird vom ESP8266 unterstützt.</span>
+            </div>
+            <div class="field">
+              <label for="wifiPass">WLAN-Passwort</label>
+              <input type="password" id="wifiPass" maxlength="64">
+              <span class="hint">Leer lassen, um ein gespeichertes Passwort zu behalten.</span>
+            </div>
+            <div class="field">
+              <label for="hostname">Hostname (mDNS)</label>
+              <input type="text" id="hostname" maxlength="32" spellcheck="false">
+              <span class="hint">Erreichbar unter http://&lt;hostname&gt;.local</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2>Drucker · MQTT / TLS</h2>
+          <div class="sub">Lokaler Bambu-Lab-Zugang (Benutzer <b>bblp</b>, Port 8883, selbstsigniertes Zertifikat).</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="printerHost">IP-Adresse oder Hostname</label>
+              <input type="text" id="printerHost" maxlength="39" placeholder="192.168.1.50" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="printerSerial">Seriennummer</label>
+              <input type="text" id="printerSerial" maxlength="31" placeholder="01P00A451234567" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="printerAccessCode">Zugangscode</label>
+              <input type="password" id="printerAccessCode" maxlength="32" placeholder="8 Ziffern">
+              <span class="hint">LAN-Zugangscode aus den Druckereinstellungen.</span>
+            </div>
+            <div class="field">
+              <label for="printerName">Anzeigename</label>
+              <input type="text" id="printerName" maxlength="23" placeholder="X1 Carbon">
+            </div>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <h2>Display</h2>
+          <div class="sub">Sechs Knomi-Designs, Helligkeit, Drehung und Anzeigeoptionen.</div>
+          <div class="form-grid three">
+            <div class="field">
+              <label for="theme">Design</label>
+              <select id="theme">
+                <option value="mint">Mint</option>
+                <option value="aurora">Aurora</option>
+                <option value="ember">Ember</option>
+                <option value="violet">Violet</option>
+                <option value="bambu">Bambu Green</option>
+                <option value="mono">Mono</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="accentOverride">Akzentfarbe</label>
+              <div class="theme-row">
+                <input type="color" id="accentOverride" value="#2bd1a7">
+                <label class="check" style="padding-top:0"><input type="checkbox" id="accentEnabled"> eigene Farbe</label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rotation">Ausrichtung</label>
+              <select id="rotation">
+                <option value="0">0° (normal)</option>
+                <option value="180">180° (gedreht)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="brightness">Helligkeit</label>
+              <div class="range-row">
+                <input type="range" id="brightness" min="10" max="100" step="5" value="85">
+                <b id="brightnessVal">85%</b>
+              </div>
+            </div>
+            <div class="field">
+              <label for="utcOffsetMin">UTC-Offset (Minuten)</label>
+              <input type="number" id="utcOffsetMin" min="-720" max="840" step="15" value="60">
+              <span class="hint">z. B. 60 für MEZ, 120 für MESZ</span>
+            </div>
+            <div class="field">
+              <label>Anzeige</label>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+                <label class="check" style="padding-top:2px"><input type="checkbox" id="showClock"> Uhr</label>
+                <label class="check" style="padding-top:2px"><input type="checkbox" id="use24h"> 24 h</label>
+                <label class="check" style="padding-top:2px"><input type="checkbox" id="showTemps"> Temp.</label>
+                <label class="check" style="padding-top:2px"><input type="checkbox" id="showJob"> Auftrag</label>
+              </div>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:16px">
+            <button type="submit" class="btn primary" id="btnSave">Speichern</button>
+            <button type="button" class="btn" id="btnReboot">Neu starten</button>
+            <button type="button" class="btn danger" id="btnReset">Werkseinstellungen</button>
+            <span class="status-line" id="saveState"></span>
+          </div>
+        </div>
+      </form>
+
+      <div class="card form-card">
+        <h2>Firmware-Update (OTA)</h2>
+        <div class="sub">Neue Firmware-<b>.bin</b> direkt über WLAN einspielen – ohne USB-Kabel. Das MiniTV startet nach dem Upload automatisch neu. Alternativ ist ein Netzwerk-Update per ArduinoOTA auf Port 8266 möglich.</div>
+        <div class="ota-row">
+          <input type="file" id="otaFile" accept=".bin,application/octet-stream">
+          <button type="button" class="btn primary" id="btnOta">Firmware hochladen</button>
+        </div>
+        <div class="ota-progress" id="otaProgress"><span id="otaBar"></span></div>
+        <div class="ota-state" id="otaState">Bereit · Firmware v1.0.0</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>BambuTagger MiniTV · eigenständiger Knomi-Port für ESP8266 (ESP-12F, 4 MB Flash, ST7789 240×240) · kein offizielles Produkt von Bambu Lab</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="box">
+    <h3 id="ovTitle">Gerät startet neu …</h3>
+    <p id="ovText">Die Verbindung wird kurz getrennt. Die Seite verbindet sich danach automatisch neu.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const THEMES = {
+  mint:   {name:'Mint',        bg:'#05100C', accent:'#2BD1A7', accent2:'#8EF5DC', text:'#F4F7F6', muted:'#8FA8A0', track:'#17332B', success:'#2BD1A7', warning:'#F5B955', danger:'#FF6B7A'},
+  aurora: {name:'Aurora',      bg:'#050816', accent:'#22D3EE', accent2:'#818CF8', text:'#F8FAFC', muted:'#8FA3C4', track:'#1B2942', success:'#34D399', warning:'#FBBF24', danger:'#FB7185'},
+  ember:  {name:'Ember',       bg:'#140A06', accent:'#FB923C', accent2:'#F43F5E', text:'#FFF7ED', muted:'#C2A393', track:'#3A2016', success:'#4ADE80', warning:'#FBBF24', danger:'#F87171'},
+  violet: {name:'Violet',      bg:'#0C0719', accent:'#A78BFA', accent2:'#F472B6', text:'#FAF5FF', muted:'#AB9EC7', track:'#291E48', success:'#34D399', warning:'#FBBF24', danger:'#FB7185'},
+  bambu:  {name:'Bambu Green', bg:'#04110B', accent:'#34D399', accent2:'#A3E635', text:'#F0FDF4', muted:'#8AAD9A', track:'#163326', success:'#4ADE80', warning:'#FACC15', danger:'#FB7185'},
+  mono:   {name:'Mono',        bg:'#070707', accent:'#F4F4F5', accent2:'#94A3B8', text:'#FAFAFA', muted:'#A1A1AA', track:'#27272A', success:'#34D399', warning:'#FBBF24', danger:'#F87171'}
+};
+const PREVIEW_LABELS = {'':'Live','printing':'Druckt','paused':'Pausiert','finished':'Fertig','failed':'Fehler','idle':'Bereit','heating_nozzle':'Düse heizt','heating_bed':'Bett heizt'};
+let lastStatus = null, configLoaded = false, previewId = '', otaBusy = false;
+
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(t._h); t._h=setTimeout(()=>t.className='toast', err?5000:3200); }
+function showOverlay(title, text, show){ $('ovTitle').textContent=title||''; $('ovText').textContent=text||''; $('overlay').classList.toggle('show', !!show); }
+
+function currentPreviewTheme(){
+  const id = $('theme').value || 'mint';
+  const t = Object.assign({}, THEMES[id] || THEMES.mint);
+  if ($('accentEnabled').checked) {
+    const ov = $('accentOverride').value;
+    if (/^#[0-9a-fA-F]{6}$/.test(ov)) t.accent = ov.toUpperCase();
+  }
+  return t;
+}
+
+const FRAME_PATH = 'M 120 6 H 222 A 12 12 0 0 1 234 18 V 222 A 12 12 0 0 1 222 234 H 18 A 12 12 0 0 1 6 222 V 18 A 12 12 0 0 1 18 6 H 120';
+
+// Outer rounded progress bar, clockwise from 12 o'clock - mirrors the firmware.
+function frameSvg(m, t, toneCol, state){
+  let mode = 'track', color = t.accent, pct = 0;
+  if (state === 'printing' || state === 'paused' || state === 'finished') {
+    mode = 'progress'; color = toneCol;
+    pct = Math.max(0, Math.min(100, Number(m.progress) || 0));
+  } else if (state === 'prepare' || state === 'boot') {
+    mode = 'indet'; color = t.accent;
+  } else if (state === 'error') {
+    mode = 'solid'; color = t.danger;
+  } else if (state === 'wifi_connecting' || state === 'printer_connecting') {
+    if (m.busy) { mode = 'indet'; color = toneCol; } else { mode = 'solid'; color = toneCol; }
+  }
+  let prog = '';
+  if (mode === 'progress' && pct > 0) {
+    prog = `<path d="${FRAME_PATH}" pathLength="100" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${pct} 100"/>`;
+  } else if (mode === 'solid') {
+    prog = `<path d="${FRAME_PATH}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
+  } else if (mode === 'indet') {
+    prog = `<path class="pv-run" d="${FRAME_PATH}" pathLength="100" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="22 78" stroke-dashoffset="0"/>`;
+  }
+  return `<svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true"><path d="${FRAME_PATH}" fill="none" stroke="${t.track}" stroke-width="8"/>${prog}</svg>`;
+}
+
+function previewContent(m, t, toneCol, state){
+  let html = '';
+  const statusRow = (color) => `<div class="pv pv-status" style="color:${color}"><i style="background:${color}"></i>${esc(m.status||'')}</div>`;
+  const temps = () => m.showTemps ? `<div class="pv pv-temps">Nozzle <b>${esc(m.nozzle||'--')}</b> &nbsp; Bed <b>${esc(m.bed||'--')}</b></div>` : '';
+  if (state === 'printing' || state === 'paused' || state === 'finished') {
+    const finished = state === 'finished';
+    const valCol = finished ? t.success : t.text;
+    const etaCol = finished ? t.success : t.text;
+    html += statusRow(toneCol);
+    if (m.showJob && m.job) html += `<div class="pv pv-job">${esc(m.job)}</div>`;
+    if (m.plate) html += `<div class="pv pv-plate" style="color:${toneCol}">${esc(m.plate)}</div>`;
+    html += `<div class="pv pv-value" style="color:${valCol}">${esc(m.progress)}<small>%</small></div>`;
+    if (m.eta) html += `<div class="pv pv-eta" style="color:${etaCol}">${esc(m.eta)}</div>`;
+    if (m.layer) html += `<div class="pv pv-layer">${esc(m.layer)}</div>`;
+    html += temps();
+  } else if (state === 'idle') {
+    html += `<div class="pv pv-title-top">${esc(m.printerName||'')}</div>`;
+    if (m.showClock && m.clock) {
+      html += `<div class="pv pv-clock">${esc(m.clock)}</div><div class="pv pv-date">${esc(m.date||'')}</div>`;
+    } else {
+      html += `<div class="pv pv-ready">Ready</div><div class="pv pv-ready-sub">Waiting for a print</div>`;
+    }
+    html += `<div class="pv pv-status" style="top:170px;color:${t.success}"><i style="background:${t.success}"></i>${esc(m.status||'READY')}</div>` + temps();
+  } else if (state === 'prepare') {
+    html += statusRow(t.accent);
+    if (m.showJob && m.job) html += `<div class="pv pv-job">${esc(m.job)}</div>`;
+    html += `<div class="pv pv-ctitle" style="top:96px;color:${t.text}">${esc(m.title||'')}</div>`;
+    if (m.subtitle) html += `<div class="pv pv-csub" style="top:135px">${esc(m.subtitle)}</div>`;
+    html += temps();
+  } else if (state === 'error') {
+    html += statusRow(t.danger);
+    if (m.showJob && m.job) html += `<div class="pv pv-job">${esc(m.job)}</div>`;
+    html += `<div class="pv pv-etitle" style="color:${t.text}">${esc(m.title||'')}</div><div class="pv pv-esub">${esc(m.subtitle||'')}</div>`;
+  } else if (state === 'setup') {
+    html += statusRow(t.accent);
+    html += `<div class="pv-box"><b>BambuTagger</b><span>MiniTV</span></div>`;
+    html += `<div class="pv pv-ap">AP: ${esc(m.subtitle||'BambuTagger-MiniTV')}</div><div class="pv pv-open">Open in browser:</div><div class="pv pv-url">${esc(m.footer||'http://192.168.4.1')}</div>`;
+  } else if (state === 'no_printer') {
+    html += statusRow(t.accent);
+    html += `<div class="pv pv-ready" style="top:95px">${esc(m.title||'No printer')}</div><div class="pv pv-ready-sub" style="top:137px;font-size:14px">${esc(m.subtitle||'Open the web UI')}</div>`;
+    html += `<div class="pv" style="top:176px;left:30px;right:30px;height:2px;background:${t.track}"></div>`;
+    html += `<div class="pv" style="top:196px;font-size:13px;color:${t.accent}">${esc(m.footer||'')}</div>`;
+  } else {
+    html += statusRow(toneCol);
+    html += `<div class="pv pv-ctitle" style="color:${t.text}">${esc(m.title||'Connecting')}</div><div class="pv pv-csub">${esc(m.subtitle||'')}</div>`;
+    html += `<div class="pv pv-cfooter">${esc(m.footer||'')}</div>`;
+  }
+  return html;
+}
+
+function renderPreview(m){
+  if (!m) return;
+  const t = currentPreviewTheme();
+  const el = $('miniScreen');
+  el.style.setProperty('--pv-bg', t.bg);
+  el.style.setProperty('--pv-text', t.text);
+  el.style.setProperty('--pv-muted', t.muted);
+  el.style.setProperty('--pv-accent', t.accent);
+  el.style.setProperty('--pv-accent2', t.accent2);
+  el.style.setProperty('--pv-track', t.track);
+  el.style.setProperty('--pv-success', t.success);
+  el.style.setProperty('--pv-warning', t.warning);
+  el.style.setProperty('--pv-danger', t.danger);
+  const toneCol = {accent:t.accent, success:t.success, warning:t.warning, danger:t.danger}[m.statusTone] || t.accent;
+  const state = m.state || 'idle';
+  if (!el._layers) {
+    el.innerHTML = '<div class="pv-frame-layer"></div><div class="pv-content-layer"></div>';
+    el._frameLayer = el.firstChild;
+    el._contentLayer = el.lastChild;
+    el._layers = true;
+  }
+  const fkey = [state, toneCol, m.busy ? 1 : 0, m.progress || 0, t.track, t.accent, t.danger].join('|');
+  if (el._frameKey !== fkey) {
+    el._frameLayer.innerHTML = frameSvg(m, t, toneCol, state);
+    el._frameKey = fkey;
+  }
+  el._contentLayer.innerHTML = previewContent(m, t, toneCol, state);
+}
+
+function applyConfig(c){
+  $('wifiSsid').value = c.wifiSsid || '';
+  $('wifiPass').value = '';
+  $('wifiPass').placeholder = c.wifiPassSet ? '•••••••• (gespeichert)' : 'Passwort';
+  $('hostname').value = c.hostname || 'bambutagger-minitv';
+  $('printerHost').value = c.printerHost || '';
+  $('printerSerial').value = c.printerSerial || '';
+  $('printerAccessCode').value = c.printerAccessCode || '';
+  $('printerName').value = c.printerName || 'Printer';
+  $('theme').value = c.theme || 'mint';
+  const ovSet = !!(c.accentOverride && /^#[0-9a-fA-F]{6}$/.test(c.accentOverride));
+  $('accentEnabled').checked = ovSet;
+  if (ovSet) $('accentOverride').value = c.accentOverride; else $('accentOverride').value = (THEMES[$('theme').value]||THEMES.mint).accent;
+  $('accentOverride').disabled = !ovSet;
+  $('brightness').value = c.brightness || 85;
+  $('brightnessVal').textContent = ($('brightness').value) + '%';
+  $('rotation').value = String(c.rotation || 0);
+  $('showClock').checked = !!c.showClock;
+  $('use24h').checked = !!c.use24h;
+  $('showTemps').checked = !!c.showTemps;
+  $('showJob').checked = !!c.showJob;
+  $('utcOffsetMin').value = (c.utcOffsetMin === undefined ? 60 : c.utcOffsetMin);
+  configLoaded = true;
+  if (lastStatus) renderPreview(lastStatus.model);
+  else renderPreview({state:'idle',status:'READY',statusTone:'success',printerName:'BAMBU LAB',clock:'--:--',date:'Syncing time',showClock:true,showTemps:true,nozzle:'--',bed:'--'});
+}
+
+function updateChips(st){
+  const dev = st.device || {}, link = st.link || {};
+  $('txt-ver').textContent = 'v' + (dev.version || '?');
+  $('txt-ip').textContent = dev.ap ? '192.168.4.1' : (dev.ip || '–');
+  $('txt-heap').textContent = dev.heap ? Math.round(dev.heap/1024) + ' kB' : '–';
+  const wifiOk = dev.wifi || dev.ap;
+  $('dot-wifi').className = 'dot ' + (dev.ap ? 'warn' : (dev.wifi ? 'ok' : 'err'));
+  $('txt-wifi').textContent = dev.ap ? 'Hotspot' : (dev.wifi ? 'WLAN ' + (dev.rssi || 0) + ' dBm' : 'Kein WLAN');
+  const ls = link.state || 'disabled';
+  const map = {connected:'Verbunden', connecting:'Verbinde …', error:'Fehler', disabled:'Nicht konfiguriert'};
+  $('txt-link').textContent = map[ls] || ls;
+  $('dot-link').className = 'dot ' + (ls === 'connected' ? 'ok' : ls === 'connecting' ? 'warn' : ls === 'error' ? 'err' : '');
+  const pv = st.preview || '';
+  if (pv !== previewId) { previewId = pv; markPreviewButtons(); }
+  $('previewNote').textContent = 'Aktuell: ' + (pv ? 'Vorschau „' + (PREVIEW_LABELS[pv] || pv) + '“' : 'Live');
+}
+
+function markPreviewButtons(){
+  document.querySelectorAll('#previewButtons button').forEach(b => {
+    b.classList.toggle('active', (b.dataset.preview || '') === previewId);
+  });
+}
+
+async function refreshStatus(){
+  if (otaBusy) return;
+  try {
+    const r = await fetch('/api/status', {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const st = await r.json();
+    lastStatus = st;
+    updateChips(st);
+    renderPreview(st.model);
+  } catch (e) {
+    $('txt-link').textContent = 'Nicht erreichbar';
+    $('dot-link').className = 'dot err';
+  }
+}
+
+async function loadConfig(){
+  try {
+    const r = await fetch('/api/config', {cache:'no-store'});
+    const c = await r.json();
+    applyConfig(c);
+  } catch (e) { toast('Konfiguration konnte nicht geladen werden', true); }
+}
+
+function formPayload(){
+  const pass = $('wifiPass').value;
+  const p = {
+    wifiSsid: $('wifiSsid').value.trim(),
+    hostname: $('hostname').value.trim(),
+    printerHost: $('printerHost').value.trim(),
+    printerSerial: $('printerSerial').value.trim(),
+    printerAccessCode: $('printerAccessCode').value.trim(),
+    printerName: $('printerName').value.trim() || 'Printer',
+    theme: $('theme').value,
+    accentOverride: $('accentEnabled').checked ? $('accentOverride').value : '',
+    brightness: parseInt($('brightness').value, 10) || 85,
+    rotation: parseInt($('rotation').value, 10) || 0,
+    showClock: $('showClock').checked,
+    use24h: $('use24h').checked,
+    showTemps: $('showTemps').checked,
+    showJob: $('showJob').checked,
+    utcOffsetMin: parseInt($('utcOffsetMin').value, 10) || 0
+  };
+  if (pass.length > 0) p.wifiPass = pass;
+  return p;
+}
+
+function scheduleReboot(title, text){
+  showOverlay(title || 'Gerät startet neu …', text || 'Die Verbindung wird kurz getrennt. Die Seite verbindet sich danach automatisch neu.', true);
+  setTimeout(() => location.reload(), 13000);
+  setTimeout(() => showOverlay('Gerät startet neu …', 'Falls die Seite nicht neu lädt, öffne die neue Adresse des MiniTV (Hostname oder IP).', true), 9000);
+}
+
+async function saveConfig(ev){
+  ev.preventDefault();
+  if (!configLoaded) return;
+  const btn = $('btnSave');
+  btn.disabled = true;
+  $('saveState').textContent = 'Speichere …';
+  try {
+    const r = await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(formPayload())});
+    const j = await r.json();
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    $('saveState').textContent = '';
+    toast('Gespeichert');
+    if (j.reboot) scheduleReboot('Gerät startet neu …', 'Die Netzwerk- oder Drucker-Einstellungen werden übernommen. Die Seite verbindet sich danach neu.');
+    else {
+      await loadConfig();
+      await refreshStatus();
+    }
+  } catch (e) {
+    $('saveState').textContent = '';
+    toast('Speichern fehlgeschlagen: ' + e.message, true);
+  } finally { btn.disabled = false; }
+}
+
+async function setPreview(state){
+  try {
+    const r = await fetch('/api/preview', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({state})});
+    const j = await r.json();
+    if (!r.ok || j.ok === false) throw new Error(j.error || 'Fehler');
+    previewId = state || '';
+    markPreviewButtons();
+    await refreshStatus();
+  } catch (e) { toast('Vorschau fehlgeschlagen: ' + e.message, true); }
+}
+
+async function postAction(path, title, text){
+  try {
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    const j = await r.json();
+    if (!r.ok || j.ok === false) throw new Error(j.error || 'Fehler');
+    scheduleReboot(title, text);
+  } catch (e) { toast(e.message, true); }
+}
+
+function uploadOta(){
+  if (otaBusy) return;
+  const input = $('otaFile');
+  const f = input.files && input.files[0];
+  if (!f) { toast('Bitte zuerst eine Firmware-.bin auswählen.', true); return; }
+  if (!/\.bin$/i.test(f.name)) { toast('Bitte eine .bin-Firmware-Datei auswählen.', true); return; }
+  if (!confirm('Firmware „' + f.name + '“ (' + Math.max(1, Math.round(f.size / 1024)) + ' KB) per OTA hochladen und das MiniTV neu starten?')) return;
+  otaBusy = true;
+  const btn = $('btnOta'); btn.disabled = true;
+  $('otaProgress').classList.add('active');
+  $('otaBar').style.width = '0%';
+  $('otaState').textContent = 'Lade hoch … 0 %';
+  const fd = new FormData();
+  fd.append('firmware', f, f.name);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/ota');
+  xhr.timeout = 180000;
+  xhr.upload.onprogress = (e) => {
+    if (!e.lengthComputable) return;
+    const pct = Math.round(e.loaded / e.total * 100);
+    $('otaBar').style.width = pct + '%';
+    $('otaState').textContent = 'Lade hoch … ' + pct + ' %';
+  };
+  xhr.onload = () => {
+    let j = null; try { j = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status === 200 && j && j.ok) {
+      $('otaBar').style.width = '100%';
+      $('otaState').textContent = 'Update erfolgreich – Gerät startet neu …';
+      scheduleReboot('Firmware-Update erfolgreich', 'Das MiniTV startet neu und verbindet sich wieder mit dem WLAN. Die Seite verbindet sich danach automatisch neu.');
+    } else {
+      const msg = (j && j.error) ? j.error : ('HTTP ' + xhr.status);
+      $('otaState').textContent = 'Fehler: ' + msg;
+      toast('OTA fehlgeschlagen: ' + msg, true);
+      otaBusy = false; btn.disabled = false;
+      $('otaProgress').classList.remove('active');
+    }
+  };
+  xhr.onerror = () => {
+    $('otaState').textContent = 'Verbindung während des Updates verloren.';
+    toast('Verbindung während des Updates verloren.', true);
+    otaBusy = false; btn.disabled = false;
+    $('otaProgress').classList.remove('active');
+  };
+  xhr.ontimeout = xhr.onerror;
+  xhr.send(fd);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadConfig();
+  refreshStatus();
+  setInterval(refreshStatus, 1500);
+  $('btnOta').addEventListener('click', uploadOta);
+
+  $('configForm').addEventListener('submit', saveConfig);
+  $('theme').addEventListener('change', () => {
+    if (!$('accentEnabled').checked) $('accentOverride').value = (THEMES[$('theme').value] || THEMES.mint).accent;
+    if (lastStatus) renderPreview(lastStatus.model);
+  });
+  $('accentOverride').addEventListener('input', () => { if (lastStatus) renderPreview(lastStatus.model); });
+  $('accentEnabled').addEventListener('change', () => {
+    $('accentOverride').disabled = !$('accentEnabled').checked;
+    if (!$('accentEnabled').checked) $('accentOverride').value = (THEMES[$('theme').value] || THEMES.mint).accent;
+    if (lastStatus) renderPreview(lastStatus.model);
+  });
+  $('brightness').addEventListener('input', () => { $('brightnessVal').textContent = $('brightness').value + '%'; });
+  $('previewButtons').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-preview]');
+    if (b) setPreview(b.dataset.preview || '');
+  });
+  $('btnReboot').addEventListener('click', () => {
+    if (confirm('MiniTV wirklich neu starten?')) postAction('/api/reboot', 'Gerät startet neu …', 'Das MiniTV startet neu und verbindet sich wieder mit dem WLAN.');
+  });
+  $('btnReset').addEventListener('click', () => {
+    if (confirm('Alle Einstellungen zurücksetzen und Werkseinstellungen laden?')) postAction('/api/reset', 'Werkseinstellungen geladen', 'Das MiniTV startet neu und öffnet den Einrichtungs-Hotspot, falls kein WLAN konfiguriert ist.');
+  });
+});
+</script>
+</body>
+</html>
