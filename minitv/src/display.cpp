@@ -273,110 +273,65 @@ static void drawTempRow(const ScreenModel &m, int y) {
 
 // ─────────────────────────── outer frame progress ───────────────────────────
 // A rounded progress bar runs clockwise around the outer edge of the 240x240
-// screen, starting at 12 o'clock. TFT_eSPI angles use 0 deg = 6 o'clock and
-// increase clockwise (90 = 9 o'clock, 180 = 12 o'clock, 270 = 3 o'clock).
-static const int FRAME_T = 8;       // band thickness
-static const int FRAME_CX0 = 6;     // centerline left
-static const int FRAME_CY0 = 6;
-static const int FRAME_CX1 = 234;
-static const int FRAME_CY1 = 234;
-static const int FRAME_RC = 12;     // corner radius of the centerline
-static const float FRAME_HALF = (FRAME_CX1 - FRAME_CX0) / 2.0f - FRAME_RC;      // 102
-static const float FRAME_STRAIGHT = (FRAME_CY1 - FRAME_CY0) - 2.0f * FRAME_RC;  // 204
-static const float FRAME_QUARTER = 1.5707963f * FRAME_RC;                         // 18.85
-static const float FRAME_TOTAL = 2.0f * FRAME_HALF + 2.0f * FRAME_STRAIGHT + 4.0f * FRAME_QUARTER;
+// screen, starting at 12 o'clock. The band is rendered scanline by scanline
+// from a single rounded-rectangle signed-distance definition, so straight
+// sides and corners share exactly the same geometry (no seams) and the
+// corners are anti-aliased.
+//
+// Continuous screen coordinates ([0,240) x [0,240)):
+//   outer rounded rect [2,238) radius 16, inner hole [10,230) radius 8,
+//   corner centres (18,18) / (222,18) / (222,222) / (18,222).
+//   A pixel centre is on the band when its distance to the core square
+//   [18,222] x [18,222] lies between 8 and 16.
+//
+// Centerline path (radius 12), clockwise from top centre:
+//   102 (top-right half) + Q + 204 (right) + Q + 204 (bottom) + Q + 204 (left)
+//   + Q + 102 (top-left half) = 4 * 204 + 4 * Q = 891.4 px.
+static const float FRAME_Q = 1.5707963f * 12.0f;                         // quarter corner arc
+static const float FRAME_STRAIGHT = 204.0f;                              // one full side
+static const float FRAME_TOTAL = 4.0f * FRAME_STRAIGHT + 4.0f * FRAME_Q; // 891.4 px
 
-struct FrameSection {
-  char kind;            // 'h' horizontal, 'v' vertical, 'c' corner
-  float len;
-  int x0, y0, x1, y1;   // straight: start/end point
-  int cx, cy;           // corner: arc center
-  float a0, a1;         // corner: start/end angle in TFT degrees
-};
+static const float S_TR  = 102.0f;                       // top-right straight start
+static const float S_R   = S_TR + FRAME_Q;               // right straight start
+static const float S_BR  = S_R + FRAME_STRAIGHT;         // bottom-right corner start
+static const float S_BOT = S_BR + FRAME_Q;               // bottom straight start
+static const float S_BL  = S_BOT + FRAME_STRAIGHT;       // bottom-left corner start
+static const float S_L   = S_BL + FRAME_Q;               // left straight start
+static const float S_TL  = S_L + FRAME_STRAIGHT;         // top-left corner start
+static const float S_TLS = S_TL + FRAME_Q;               // top-left straight start
 
-static const FrameSection kFrameSections[9] = {
-  { 'h', FRAME_HALF,     120, FRAME_CY0, 222, FRAME_CY0, 0, 0, 0, 0 },
-  { 'c', FRAME_QUARTER,  0, 0, 0, 0, 222, 18, 180.0f, 270.0f },
-  { 'v', FRAME_STRAIGHT, FRAME_CX1, 18, FRAME_CX1, 222, 0, 0, 0, 0 },
-  { 'c', FRAME_QUARTER,  0, 0, 0, 0, 222, 222, 270.0f, 360.0f },
-  { 'h', FRAME_STRAIGHT, 222, FRAME_CY1, 18, FRAME_CY1, 0, 0, 0, 0 },
-  { 'c', FRAME_QUARTER,  0, 0, 0, 0, 18, 222, 0.0f, 90.0f },
-  { 'v', FRAME_STRAIGHT, FRAME_CX0, 222, FRAME_CX0, 18, 0, 0, 0, 0 },
-  { 'c', FRAME_QUARTER,  0, 0, 0, 0, 18, 18, 90.0f, 180.0f },
-  { 'h', FRAME_HALF,     18, FRAME_CY0, 120, FRAME_CY0, 0, 0, 0, 0 },
-};
-
-// Paint the part [from, to] (in path pixels) of the rounded frame band.
-static void framePaint(float from, float to, uint16_t color) {
-  if (to <= from || from >= FRAME_TOTAL) return;
-  if (from < 0) from = 0;
-  if (to > FRAME_TOTAL) to = FRAME_TOTAL;
-  float cursor = 0;
-  for (uint8_t i = 0; i < 9 && cursor < to; i++) {
-    const FrameSection &s = kFrameSections[i];
-    float sStart = cursor, sEnd = cursor + s.len;
-    cursor = sEnd;
-    if (sEnd <= from) continue;
-    float a = from > sStart ? from : sStart;
-    float b = to < sEnd ? to : sEnd;
-    if (b <= a) continue;
-    float t0 = (a - sStart) / s.len;
-    float t1 = (b - sStart) / s.len;
-    const int half = FRAME_T / 2;
-    if (s.kind == 'h') {
-      int xa = (int)lroundf(s.x0 + (s.x1 - s.x0) * t0);
-      int xb = (int)lroundf(s.x0 + (s.x1 - s.x0) * t1);
-      int x = xa < xb ? xa : xb;
-      int w = xa < xb ? xb - xa : xa - xb;
-      if (w < 1) w = 1;
-      tft.fillRect(x, s.y0 - half, w, FRAME_T, color);
-    } else if (s.kind == 'v') {
-      int ya = (int)lroundf(s.y0 + (s.y1 - s.y0) * t0);
-      int yb = (int)lroundf(s.y0 + (s.y1 - s.y0) * t1);
-      int y = ya < yb ? ya : yb;
-      int h = ya < yb ? yb - ya : ya - yb;
-      if (h < 1) h = 1;
-      tft.fillRect(s.x0 - half, y, FRAME_T, h, color);
-    } else {
-      int angA = (int)lroundf(s.a0 + (s.a1 - s.a0) * t0);
-      int angB = (int)lroundf(s.a0 + (s.a1 - s.a0) * t1);
-      if (angB <= angA) angB = angA + 1;
-      if (angB > 360) angB = 360;
-      if (angA < 0) angA = 0;
-      if (angB > angA) {
-        tft.drawSmoothArc(s.cx, s.cy, FRAME_RC + half, FRAME_RC - half,
-                          (uint32_t)angA, (uint32_t)angB, color, g_pal.bg, true);
-      }
+// Path distance (0..FRAME_TOTAL) of a pixel centre (px, py) on the band.
+static float framePathPos(float px, float py) {
+  if (py < 18.0f) {
+    if (px > 222.0f) {  // top-right corner
+      float th = atan2f(-(px - 222.0f), py - 18.0f);
+      if (th < 0.0f) th += 6.2831853f;
+      return S_TR + (th - 3.14159265f) * 12.0f;
     }
-  }
-}
-
-// Point on the frame centerline at path distance d (wraps around).
-static void framePoint(float d, int &x, int &y) {
-  while (d < 0) d += FRAME_TOTAL;
-  while (d >= FRAME_TOTAL) d -= FRAME_TOTAL;
-  float cursor = 0;
-  for (uint8_t i = 0; i < 9; i++) {
-    const FrameSection &s = kFrameSections[i];
-    if (d <= cursor + s.len || i == 8) {
-      float t = (d - cursor) / s.len;
-      if (t < 0) t = 0;
-      if (t > 1) t = 1;
-      if (s.kind == 'h') {
-        x = (int)lroundf(s.x0 + (s.x1 - s.x0) * t);
-        y = s.y0;
-      } else if (s.kind == 'v') {
-        x = s.x0;
-        y = (int)lroundf(s.y0 + (s.y1 - s.y0) * t);
-      } else {
-        float rad = (s.a0 + (s.a1 - s.a0) * t) * 0.0174532925f;
-        x = (int)lroundf(s.cx - FRAME_RC * sinf(rad));
-        y = (int)lroundf(s.cy + FRAME_RC * cosf(rad));
-      }
-      return;
+    if (px < 18.0f) {   // top-left corner
+      float th = atan2f(-(px - 18.0f), py - 18.0f);
+      if (th < 0.0f) th += 6.2831853f;
+      return S_TL + (th - 1.57079633f) * 12.0f;
     }
-    cursor += s.len;
+    float s = px - 120.0f;  // top straight, wrap at 12 o'clock
+    return s < 0.0f ? s + FRAME_TOTAL : s;
   }
+  if (py > 222.0f) {
+    if (px > 222.0f) {  // bottom-right corner
+      float th = atan2f(-(px - 222.0f), py - 222.0f);
+      if (th < 0.0f) th += 6.2831853f;
+      return S_BR + (th - 4.71238898f) * 12.0f;
+    }
+    if (px < 18.0f) {   // bottom-left corner
+      float th = atan2f(-(px - 18.0f), py - 222.0f);
+      if (th < 0.0f) th += 6.2831853f;
+      return S_BL + th * 12.0f;
+    }
+    return S_BOT + (222.0f - px);  // bottom straight, right -> left
+  }
+  if (px > 222.0f) return S_R + (py - 18.0f);      // right straight, top -> bottom
+  if (px < 18.0f) return S_L + (222.0f - py);      // left straight, bottom -> top
+  return -1.0f;                                    // inside the hole
 }
 
 enum FrameKind : uint8_t { FRAME_TRACK, FRAME_PROGRESS, FRAME_INDETERMINATE, FRAME_SOLID };
@@ -412,37 +367,95 @@ static FrameSpec frameSpecFor(const ScreenModel &m) {
   return fs;
 }
 
+// Repaints the complete frame band (track + progress/segment) in one pass.
 static void drawFrame(const ScreenModel &m, uint32_t nowMs) {
   FrameSpec fs = frameSpecFor(m);
-  framePaint(0.0f, FRAME_TOTAL, g_pal.track);
-  if (fs.kind == FRAME_SOLID) {
-    framePaint(0.0f, FRAME_TOTAL, fs.color);
-  } else if (fs.kind == FRAME_PROGRESS) {
-    if (fs.pct > 0) {
-      float sweep = FRAME_TOTAL * fs.pct / 100.0f;
-      framePaint(0.0f, sweep, fs.color);
-      if (fs.pct < 100) {
-        int cx, cy;
-        framePoint(sweep, cx, cy);
-        tft.fillCircle(cx, cy, FRAME_T / 2 - 1, fs.color);
+  const bool progKind = (fs.kind == FRAME_PROGRESS);
+  const bool indKind = (fs.kind == FRAME_INDETERMINATE);
+  const float sweep = progKind ? (FRAME_TOTAL * (float)fs.pct / 100.0f) : 0.0f;
+  const float seg = FRAME_TOTAL * 0.22f;
+  const float indEnd = indKind
+      ? fmodf(((float)(nowMs % 4000UL) / 4000.0f) * FRAME_TOTAL, FRAME_TOTAL) + seg
+      : 0.0f;
+  const float indStart = indEnd - seg;
+
+  for (int y = 2; y <= 237; y++) {
+    const float py = (float)y + 0.5f;
+    const float dyc = (py < 18.0f) ? (18.0f - py) : (py > 222.0f ? (py - 222.0f) : 0.0f);
+    if (dyc > 16.5f) continue;
+
+    const float dxo = sqrtf(272.25f - dyc * dyc);  // 16.5^2
+    int xo0 = (int)ceilf(17.5f - dxo);
+    int xo1 = (int)floorf(221.5f + dxo);
+    if (xo0 < 2) xo0 = 2;
+    if (xo1 > 237) xo1 = 237;
+
+    // Inner hole (rounded rect [10,230) radius 8) shrinks towards the corners.
+    int hi0 = 1, hi1 = 0;
+    if (dyc < 7.5f) {
+      const float dxi = sqrtf(56.25f - dyc * dyc);  // 7.5^2
+      hi0 = (int)ceilf(17.5f - dxi);
+      hi1 = (int)floorf(221.5f + dxi);
+    }
+
+    for (int part = 0; part < 2; part++) {
+      int xs = xo0, xe = xo1;
+      if (hi1 >= hi0) {
+        if (part == 0) xe = hi0 - 1;
+        else xs = hi1 + 1;
+      } else if (part == 1) {
+        break;
       }
+      if (xs < xo0) xs = xo0;
+      if (xe > xo1) xe = xo1;
+      if (xs > xe) continue;
+
+      int runX = -1, runW = 0;
+      uint16_t runCol = 0;
+      for (int x = xs; x <= xe; x++) {
+        const float px = (float)x + 0.5f;
+        const float dxc = (px < 18.0f) ? (18.0f - px) : (px > 222.0f ? (px - 222.0f) : 0.0f);
+        const float dist = sqrtf(dxc * dxc + dyc * dyc);
+        float covOut = 16.5f - dist;   // outer edge AA
+        if (covOut > 1.0f) covOut = 1.0f;
+        float covIn = dist - 7.5f;     // inner edge AA
+        if (covIn > 1.0f) covIn = 1.0f;
+        const float cov = covOut * covIn;
+        if (cov <= 0.02f) {
+          if (runX >= 0) { tft.drawFastHLine(runX, y, runW, runCol); runX = -1; runW = 0; }
+          continue;
+        }
+        uint16_t col;
+        if (fs.kind == FRAME_SOLID) {
+          col = fs.color;
+        } else if (progKind) {
+          bool on = (fs.pct >= 100);
+          if (!on && sweep > 0.0f) {
+            const float s = framePathPos(px, py);
+            on = (s >= 0.0f && s <= sweep);
+          }
+          col = on ? fs.color : g_pal.track;
+        } else if (indKind) {
+          const float s = framePathPos(px, py);
+          bool on = false;
+          if (s >= 0.0f) {
+            if (indEnd <= FRAME_TOTAL) on = (s >= indStart && s < indEnd);
+            else on = (s >= indStart || s < indEnd - FRAME_TOTAL);
+          }
+          col = on ? fs.color : g_pal.track;
+        } else {
+          col = g_pal.track;
+        }
+        if (cov < 0.999f) col = blend565(col, g_pal.bg, (uint8_t)(cov * 255.0f + 0.5f));
+        if (runX >= 0 && col == runCol && runX + runW == x) {
+          runW++;
+        } else {
+          if (runX >= 0) tft.drawFastHLine(runX, y, runW, runCol);
+          runX = x; runW = 1; runCol = col;
+        }
+      }
+      if (runX >= 0) tft.drawFastHLine(runX, y, runW, runCol);
     }
-  } else if (fs.kind == FRAME_INDETERMINATE) {
-    // A short segment runs clockwise around the frame (4 s per lap).
-    const float seg = FRAME_TOTAL * 0.22f;
-    float off = fmodf(((float)(nowMs % 4000UL) / 4000.0f) * FRAME_TOTAL, FRAME_TOTAL);
-    float end = off + seg;
-    if (end <= FRAME_TOTAL) {
-      framePaint(off, end, fs.color);
-    } else {
-      framePaint(off, FRAME_TOTAL, fs.color);
-      framePaint(0.0f, end - FRAME_TOTAL, fs.color);
-    }
-    int cx, cy;
-    framePoint(off, cx, cy);
-    tft.fillCircle(cx, cy, FRAME_T / 2 - 1, fs.color);
-    framePoint(end, cx, cy);
-    tft.fillCircle(cx, cy, FRAME_T / 2 - 1, fs.color);
   }
 }
 
