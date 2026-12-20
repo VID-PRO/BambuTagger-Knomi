@@ -136,7 +136,7 @@ void fillConfigJson(const AppConfig &cfg, JsonDocument &doc) {
 
 void addMetaJson(JsonObject o) {
   o["name"] = "BambuTagger-Knomi";
-  o["version"] = KNOMI_VERSION;
+  o["version"] = KNOMI_BUILD_VERSION;
   o["build"] = String(__DATE__) + " " + __TIME__;
   char chip[56];
   snprintf(chip, sizeof(chip), "%s rev %d", ESP.getChipModel(), (int)ESP.getChipRevision());
@@ -1130,7 +1130,7 @@ static GhReleaseInfo ghFetchLatestRelease() {
     r.error = "Release enthält keine firmware.bin.";
     return r;
   }
-  String cur = KNOMI_VERSION;
+  String cur = KNOMI_BUILD_VERSION;
   if (cur.startsWith("v") || cur.startsWith("V")) cur = cur.substring(1);
   r.tag = tag;
   r.ok = true;
@@ -1141,7 +1141,7 @@ static GhReleaseInfo ghFetchLatestRelease() {
 void handleOtaCheck() {
   GhReleaseInfo info = ghFetchLatestRelease();
   JsonDocument doc;
-  doc["current"] = String("v") + KNOMI_VERSION;
+  doc["current"] = String("v") + KNOMI_BUILD_VERSION;
   if (!info.ok) {
     doc["ok"] = false;
     doc["error"] = info.error;

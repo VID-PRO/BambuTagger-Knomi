@@ -18,11 +18,11 @@
 void setup() {
   Serial.begin(115200);
   delay(150);
-  Serial.printf("\n=== %s %s (web %s) ===\n", KNOMI_NAME, KNOMI_VERSION, WEB_BUILD_ID);
+  Serial.printf("\n=== %s %s (web %s) ===\n", KNOMI_NAME, KNOMI_BUILD_VERSION, WEB_BUILD_ID);
 
   logInit();
   stateInit();
-  LOG_I("%s %s starting", KNOMI_NAME, KNOMI_VERSION);
+  LOG_I("%s %s starting", KNOMI_NAME, KNOMI_BUILD_VERSION);
 
   if (!storageBegin()) {
     LOG_E("Asset storage init failed - GIF reactions unavailable");

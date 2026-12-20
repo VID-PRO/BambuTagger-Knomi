@@ -1130,7 +1130,7 @@ void uiLoop() {
     ctx.forced = forced;
     ctx.nowMs = now;
     ctx.epoch = net.timeSynced ? time(nullptr) : 0;
-    ctx.version = KNOMI_VERSION;
+    ctx.version = KNOMI_BUILD_VERSION;
     ctx.camError = camError;
     ctx.thumbError = thumbError;
 
@@ -1140,7 +1140,7 @@ void uiLoop() {
     // Keep the branded boot splash visible for a moment after power-on.
     if ((int32_t)(now - s_bootUntil) < 0) {
       screenModelInit(model);
-      strlcpy(model.footer, "v" KNOMI_VERSION, sizeof(model.footer));
+      strlcpy(model.footer, "v" KNOMI_BUILD_VERSION, sizeof(model.footer));
       model.forced[0] = '\0';
       model.busy = true;
     }
