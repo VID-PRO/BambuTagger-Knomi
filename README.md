@@ -40,6 +40,12 @@ Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagge
 | ![Reaktionsplätze mit runden Mini-Vorschauen](docs/screenshots/reactions.png) | ![Design-Auswahl mit runden Display-Vorschauen](docs/screenshots/design.png) |
 | ![Reaktions-Studio mit großer Vorschau und GIF-Auswahl](docs/screenshots/reaction-studio.png) | ![Alle Zustände der Live-Vorschau](docs/screenshots/preview-states.png) |
 
+| **Drucker & MQTT** | **Netzwerk & Hotspot** |
+| --- | --- |
+| [![Drucker-Konfiguration mit Zugangscode, Seriennummer und MQTT](docs/screenshots/printer.png)](docs/screenshots/printer.png) | [![Netzwerk mit WLAN-Scan, Hostname und Hotspot](docs/screenshots/network.png)](docs/screenshots/network.png) |
+| **Firmware & OTA** | |
+| [![Firmware-Seite mit Systeminfo, GitHub-Update und Protokoll](docs/screenshots/firmware.png)](docs/screenshots/firmware.png) | |
+
 ---
 
 ## Hardware
