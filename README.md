@@ -1,14 +1,73 @@
-# BambuTagger-Knomi
+<p align="center">
+  <img src="Logo/klein.png" alt="BambuTagger" width="220">
+</p>
 
-![BambuTagger Logo](Logo/klein.png)
+<h1 align="center">BambuTagger-Knomi</h1>
 
-**Moderne Firmware für das BIGTREETECH Panda Knomi Display** – mit Web-Konfiguration, Live-Vorschau im Browser und eigenen GIF-Reaktionen für jeden Druckerzustand.
+<p align="center">
+  <strong>Moderne Firmware für das BIGTREETECH Panda Knomi Display</strong><br>
+  Web-Konfiguration · Live-Vorschau im Browser · eigene GIF-Reaktionen für jeden Druckerzustand
+</p>
 
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/bambutagger)
+<p align="center">
+  <a href="https://www.bambutagger.de"><img alt="BambuTagger" src="https://img.shields.io/badge/BambuTagger-Project-00C64D?style=flat-square"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/Platform-ESP32-2D2D2D?style=flat-square">
+  <img alt="Framework" src="https://img.shields.io/badge/Framework-Arduino-2D2D2D?style=flat-square">
+  <img alt="Web UI" src="https://img.shields.io/badge/Web_UI-React_%2B_Vite-61DAFB?style=flat-square">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square"></a>
+  <a href="https://ko-fi.com/bambutagger"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white"></a>
+</p>
 
-[![BambuTagger-Knomi Web-Oberfläche: Übersicht mit Live-Vorschau des runden Displays](docs/screenshots/overview.png)](docs/screenshots/overview.png)
+<p align="center">
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-Knomi Web-Oberfläche: Übersicht mit Live-Vorschau des runden Displays" width="760"></a><br>
+  <sub><b>Web UI · Übersicht</b> — Live-Vorschau des runden Displays mit Zustands-Chips, Steuerung und Statusleiste.</sub>
+</p>
 
+> [!NOTE]
 > Kein offizielles Produkt von Bambu Lab oder BIGTREETECH. Die Firmware nutzt ausschließlich die lokalen, nicht-kritischen Statusdaten des Druckers (MQTT im LAN) und benötigt keine Cloud-Anmeldung.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.png" alt="Reaktionsplätze mit runden Mini-Vorschauen" width="380"></a><br>
+      <sub><b>Reaktionen &amp; GIF-Studio</b> — alle 16 Reaktionsplätze und das GIF-Studio</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/design.png"><img src="docs/screenshots/design.png" alt="Design-Auswahl mit runden Display-Vorschauen" width="380"></a><br>
+      <sub><b>Design &amp; Farbwelten</b> — 6 Designs, Akzentfarbe, Helligkeit und Ruhemodus</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/reaction-studio.png"><img src="docs/screenshots/reaction-studio.png" alt="Reaktions-Studio mit großer Vorschau und GIF-Auswahl" width="380"></a><br>
+      <sub><b>Reaktions-Studio</b> — eigene GIFs hochladen, prüfen und zuweisen</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/preview-states.png"><img src="docs/screenshots/preview-states.png" alt="Alle Zustände der Live-Vorschau" width="380"></a><br>
+      <sub><b>Live-Vorschau</b> — jeder Zustand direkt auf dem echten Display testen</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/printer.png"><img src="docs/screenshots/printer.png" alt="Drucker-Konfiguration mit Zugangscode, Seriennummer und MQTT" width="380"></a><br>
+      <sub><b>Drucker &amp; MQTT</b> — SSDP-Scan, Zugangscode, Vorschau-IP und MQTT</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/network.png"><img src="docs/screenshots/network.png" alt="Netzwerk mit WLAN-Scan, Hostname und Hotspot" width="380"></a><br>
+      <sub><b>Netzwerk &amp; Hotspot</b> — WLAN-Scan, Hostname und Hotspot-Einstellungen</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/screenshots/firmware.png"><img src="docs/screenshots/firmware.png" alt="Firmware-Seite mit Systeminfo, GitHub-Update und Protokoll" width="380"></a><br>
+      <sub><b>Firmware &amp; OTA</b> — Systeminfo, OTA-Upload, Protokoll und Werkseinstellungen</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -33,21 +92,6 @@ Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagge
 
 ---
 
-## Screenshots
-
-| Reaktionen & GIF-Studio | Design & Farbwelten |
-| --- | --- |
-| ![Reaktionsplätze mit runden Mini-Vorschauen](docs/screenshots/reactions.png) | ![Design-Auswahl mit runden Display-Vorschauen](docs/screenshots/design.png) |
-| ![Reaktions-Studio mit großer Vorschau und GIF-Auswahl](docs/screenshots/reaction-studio.png) | ![Alle Zustände der Live-Vorschau](docs/screenshots/preview-states.png) |
-
-| **Drucker & MQTT** | **Netzwerk & Hotspot** |
-| --- | --- |
-| [![Drucker-Konfiguration mit Zugangscode, Seriennummer und MQTT](docs/screenshots/printer.png)](docs/screenshots/printer.png) | [![Netzwerk mit WLAN-Scan, Hostname und Hotspot](docs/screenshots/network.png)](docs/screenshots/network.png) |
-| **Firmware & OTA** | |
-| [![Firmware-Seite mit Systeminfo, GitHub-Update und Protokoll](docs/screenshots/firmware.png)](docs/screenshots/firmware.png) | |
-
----
-
 ## Hardware
 
 Die Firmware ist für das **BIGTREETECH Panda Knomi** (ESP32-WROVER) ausgelegt:
@@ -60,8 +104,11 @@ Die Firmware ist für das **BIGTREETECH Panda Knomi** (ESP32-WROVER) ausgelegt:
 | Anschluss | SPI: MOSI/SDA GPIO23, SCLK GPIO18, CS GPIO5, DC GPIO19, RST GPIO4, Backlight GPIO2 |
 | Netzwerk | 2,4 GHz WLAN (STA + eigener Hotspot als Fallback) |
 
+> [!NOTE]
 > Die Firmware nutzt die **identische Partitionstabelle** wie die Stock-Firmware (`nvs`, `otadata`, `app0` @ 0x10000, `app1` @ 0x490000, `spiffs` @ 0x910000, `coredump`). Dadurch lässt sie sich auch über die OTA-Seite der Stock-Firmware installieren. Die Asset-Partition wird beim ersten Start als LittleFS formatiert – vorhandene Stock-GIFs werden dabei ersetzt.
->
+
+
+> [!TIP]
 > **Auf echter Hardware getestet:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) an einem Bambu Lab P2S – WLAN, Captive-Portal-Hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, Live-Status inkl. AMS-Daten, Web-Oberfläche, Vorschau-Umschaltung und GIF-Upload/Reset auf dem Gerät wurden verifiziert.
 
 ---
@@ -113,7 +160,7 @@ Nach dem Flashen das USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken, d
 
 Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagger-Knomi.bin`** (Bootloader + Partitionstabelle + Firmware in einer Datei, geflasht ab Adresse `0x0`). Sie wird automatisch von der GitHub Action *Release Firmware* gebaut und an das Release angehängt.
 
-1. `BambuTagger-Knomi.bin` aus den [Releases](../../releases) herunterladen.
+1. `BambuTagger-Knomi.bin` aus den [Releases](https://github.com/VID-PRO/BambuTagger-Knomi/releases) herunterladen.
 2. Knomi in den Download-Modus versetzen: BOOT-Taste halten, USB-C-Kabel anstecken, BOOT loslassen.
 3. Factory-Image flashen:
 
@@ -365,4 +412,9 @@ Das **Systemprotokoll** auf der Seite *Firmware* zeigt die letzten Ereignisse (W
 - Inspiration für die Bildsprache: [PrintDeck](https://www.printdeck.xyz/de/knomi/) – unabhängiges Projekt, keine Verbindung zu BambuTagger.
 - Danke an die Bambu-Lab- und Knomi-Community für Protokolldokumentation und Hardware-Infos.
 
-[bambutagger.de](https://www.bambutagger.de) · made with ♥ für die 3D-Druck-Community
+
+---
+
+<p align="center">
+  <sub>Mit ♥ für die 3D-Druck-Community gebaut · <a href="https://www.bambutagger.de">bambutagger.de</a> · <a href="https://ko-fi.com/bambutagger">Unterstützung via Ko-fi</a></sub>
+</p>
