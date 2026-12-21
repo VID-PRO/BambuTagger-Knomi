@@ -2,6 +2,7 @@
 
 #include <ESPmDNS.h>
 #include <WiFi.h>
+#include <esp_netif.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -85,7 +86,23 @@ void applyWifiConfig(const AppConfig &cfg, uint32_t now) {
     s_apActive = false;
   }
   delay(60);
-  if (w.hostname[0] != '\0') WiFi.setHostname(w.hostname);
+  if (w.hostname[0] != '\0') {
+    // WiFi.setHostname() only stores NetworkManager's default; the STA netif
+    // (whose hostname is sent in the DHCP request) is copied from it inside
+    // WiFi.mode(WIFI_STA) only when STA transitions off -> on. Since setup()
+    // already enabled STA and applyWifiConfig() may run while STA is already
+    // active (e.g. hostname changed in the web UI), set the netif hostname
+    // directly so DHCP always announces "bambutagger-knomi" instead of the
+    // framework default "esp32-XXXX".
+    WiFi.setHostname(w.hostname);
+    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (sta) {
+      esp_err_t herr = esp_netif_set_hostname(sta, w.hostname);
+      if (herr != ESP_OK) LOG_W("Could not set DHCP hostname '%s': %s", w.hostname, esp_err_to_name(herr));
+    } else {
+      LOG_W("STA netif not found - DHCP hostname not applied");
+    }
+  }
 
   bool wantAp = w.apAlwaysOn || w.ssid[0] == '\0';
   if (wantAp) {
