@@ -1068,6 +1068,7 @@ void uiLoop() {
   uint32_t camRev = 0;
   uint8_t camActive = 0;
   bool thumbValid = false;
+  bool camValid = false;
   bool thumbError = false;
   bool camError = false;
   {
@@ -1086,6 +1087,7 @@ void uiLoop() {
     camRev = s.camRev;
     camActive = s.camActive;
     thumbValid = s.thumbValid;
+    camValid = s.camValid;
     thumbError = s.thumbError;
     camError = s.camError;
   }
@@ -1250,8 +1252,9 @@ void uiLoop() {
   bool printLike = strcmp(s_model.state, "printing") == 0 || strcmp(s_model.state, "paused") == 0 ||
                    strcmp(s_model.state, "finished") == 0;
   bool thumbAvail = thumbValid && thumbRev > 0;
+  bool camAvail = camValid && camRev > 0;
   bool showCam = false;
-  if (printLike && camRev > 0) {
+  if (printLike && camAvail) {
     if (!thumbAvail) {
       s_bgAlternate = false;
       showCam = true;
@@ -1272,7 +1275,7 @@ void uiLoop() {
   }
   uint32_t bgKey = 0x20000000u;
   const lv_image_dsc_t *bgDsc = nullptr;
-  if (showCam && camRev > 0) {
+  if (showCam && camAvail) {
     bgKey = 0x80000000u | (camRev << 1) | (camActive & 1u);
     bgDsc = cameraDsc(camActive);
   } else if (!showCam && thumbAvail) {

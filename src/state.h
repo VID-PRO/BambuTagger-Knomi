@@ -42,6 +42,7 @@ struct RuntimeState {
   // Live camera stills (RGB565A8 buffers + JPEGs owned by printer/camera.cpp)
   uint32_t camRev;        // incremented after each decoded camera frame
   uint8_t camActive;      // active buffer index 0/1
+  bool camValid;          // published camera frame belongs to the current print job
   // Knomi system error flags (shown as a notice line on the display)
   bool thumbError;        // preview download failing
   bool camError;          // camera unreachable / frame fetch failing

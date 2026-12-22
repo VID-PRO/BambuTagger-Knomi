@@ -179,6 +179,7 @@ void fillStatusJson(JsonDocument &doc) {
   uint32_t thumbRev;
   bool thumbValid;
   uint32_t camRev;
+  bool camValid;
   {
     StateGuard g;
     RuntimeState &s = stateRaw();
@@ -196,6 +197,7 @@ void fillStatusJson(JsonDocument &doc) {
     thumbRev = s.thumbRev;
     thumbValid = s.thumbValid;
     camRev = s.camRev;
+    camValid = s.camValid;
   }
 
   JsonObject root = doc.to<JsonObject>();
@@ -309,6 +311,7 @@ void fillStatusJson(JsonDocument &doc) {
   root["thumbRev"] = thumbRev;
   root["thumbValid"] = thumbValid;
   root["camRev"] = camRev;
+  root["camValid"] = camValid;
 
   sendJson(200, doc);
 }

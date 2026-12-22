@@ -38,6 +38,7 @@ struct CamTarget {
   char host[40];
   char code[33];
   bool enabled;
+  uint32_t key;
 };
 
 SemaphoreHandle_t s_mutex = nullptr;
@@ -383,9 +384,22 @@ void camTask(void *) {
       }
     }
 
+    auto targetStillCurrent = [&]() -> bool {
+      xSemaphoreTake(s_mutex, portMAX_DELAY);
+      bool current = s_target.enabled && s_target.key == tgt.key;
+      xSemaphoreGive(s_mutex);
+      return current;
+    };
+
     uint8_t writeIdx = s_hasPublished ? (uint8_t)(s_published ^ 1) : 0;
     uint32_t t0 = millis();
     size_t jpgLen = camFetch(stream, s_jpg[writeIdx], CAM_JPG_MAX);
+    if (!targetStillCurrent()) {
+      // New print job started while the frame was in flight: discard it so
+      // the old print's camera image is never published for the new job.
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
     if (jpgLen == 0) {
       stream.close();
       if (!errShown) {
@@ -404,6 +418,10 @@ void camTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
     }
+    if (!targetStillCurrent()) {
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
     if (errShown) {
       errShown = false;
       setCamError(false);
@@ -418,8 +436,10 @@ void camTask(void *) {
     uint32_t rev;
     {
       StateGuard g;
-      stateRaw().camActive = writeIdx;
-      rev = ++stateRaw().camRev;
+      RuntimeState &s = stateRaw();
+      s.camActive = writeIdx;
+      s.camValid = true;
+      rev = ++s.camRev;
     }
     frames++;
     if (frames <= 3 || (frames % 20) == 1) {
@@ -456,23 +476,66 @@ void cameraService(uint32_t now, bool connected, const PrinterConfig &cfg, const
   bool running = strcmp(st.state, "RUNNING") == 0 || strcmp(st.state, "PAUSE") == 0;
   bool wants = connected && running && pvHost[0] && cfg.accessCode[0];
 
+  // Give every print job its own camera generation. A new print (including a
+  // reprint of the same job) or a job/plate change invalidates the last frame
+  // immediately so the display never shows the previous print's camera image.
+  uint32_t jobHash = 2166136261u;
+  auto mix = [&](const char *s) {
+    while (s && *s) {
+      jobHash ^= (uint8_t)*s++;
+      jobHash *= 16777619u;
+    }
+  };
+  mix(pvHost);
+  mix(cfg.accessCode);
+  mix(st.job);
+  mix(st.gcodeFile);
+  char plate[16];
+  snprintf(plate, sizeof(plate), "|%u", (unsigned)st.plateNum);
+  mix(plate);
+
+  static bool s_wasRunning = false;
+  static uint32_t s_lastJobHash = 0;
+  static uint32_t s_camSession = 0;
+  bool newSession = false;
+  if (running) {
+    if (!s_wasRunning || jobHash != s_lastJobHash) {
+      s_camSession++;
+      newSession = true;
+    }
+    s_lastJobHash = jobHash;
+  } else {
+    s_lastJobHash = 0;
+  }
+  s_wasRunning = running;
+  if (newSession || !connected) {
+    StateGuard g;
+    stateRaw().camValid = false;
+  }
+
+  uint32_t key = jobHash ^ (s_camSession * 0x9E3779B9u);
+  if (key == 0) key = 1;
+
   bool changed = false;
   xSemaphoreTake(s_mutex, portMAX_DELAY);
   if (wants) {
-    if (!s_target.enabled || strcmp(s_target.host, pvHost) != 0 || strcmp(s_target.code, cfg.accessCode) != 0) {
+    if (!s_target.enabled || strcmp(s_target.host, pvHost) != 0 ||
+        strcmp(s_target.code, cfg.accessCode) != 0 || s_target.key != key) {
       strlcpy(s_target.host, pvHost, sizeof(s_target.host));
       strlcpy(s_target.code, cfg.accessCode, sizeof(s_target.code));
+      s_target.key = key;
       s_target.enabled = true;
       changed = true;
     }
   } else if (s_target.enabled) {
     s_target.enabled = false;
+    s_target.key = 0;
     changed = true;
   }
   xSemaphoreGive(s_mutex);
 
   if (changed) {
-    if (wants) LOG_I("Camera: enabled for %s", pvHost);
+    if (wants) LOG_I("Camera: enabled for %s (session %u)", pvHost, (unsigned)s_camSession);
     else LOG_I("Camera: disabled");
   }
 }
@@ -484,6 +547,12 @@ const lv_image_dsc_t *cameraDsc(uint8_t idx) {
 
 bool cameraLockJpeg(const uint8_t **data, uint32_t *len) {
   if (!s_mutex || !data || !len) return false;
+  bool valid;
+  {
+    StateGuard g;
+    valid = stateRaw().camValid;
+  }
+  if (!valid) return false;
   xSemaphoreTake(s_mutex, portMAX_DELAY);
   if (!s_hasPublished || s_jpgLen[s_published] == 0 || !s_jpg[s_published]) {
     xSemaphoreGive(s_mutex);

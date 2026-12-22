@@ -66,7 +66,8 @@ export function PreviewStage({ size = 292, fps = 30 }: { size?: number; fps?: nu
   const thumbValid = k.status?.thumbValid !== false;
   const thumbSrc = thumbValid && thumbRev > 0 && k.backend ? `${k.backend.baseUrl}/api/thumbnail.png?rev=${thumbRev}` : null;
   const camRev = k.status?.camRev ?? 0;
-  const camSrc = camRev > 0 && k.backend ? `${k.backend.baseUrl}/api/camera.jpg?rev=${camRev}` : null;
+  const camValid = k.status?.camValid !== false;
+  const camSrc = camValid && camRev > 0 && k.backend ? `${k.backend.baseUrl}/api/camera.jpg?rev=${camRev}` : null;
   return (
     <div className="bezel" style={{ width: size + 26, height: size + 26 }}>
       <RoundDisplay
