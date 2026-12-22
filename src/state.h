@@ -38,6 +38,7 @@ struct RuntimeState {
   uint32_t thumbRev;      // incremented after each decoded preview
   uint8_t thumbActive;    // active buffer index 0/1
   uint32_t thumbKeyHash;  // hash of host/job/gcode_file/plate the preview belongs to
+  bool thumbValid;        // published preview belongs to the current request and is usable
   // Live camera stills (RGB565A8 buffers + JPEGs owned by printer/camera.cpp)
   uint32_t camRev;        // incremented after each decoded camera frame
   uint8_t camActive;      // active buffer index 0/1

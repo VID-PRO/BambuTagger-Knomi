@@ -177,6 +177,7 @@ void fillStatusJson(JsonDocument &doc) {
   char forced[24];
   ScreenModel screen;
   uint32_t thumbRev;
+  bool thumbValid;
   uint32_t camRev;
   {
     StateGuard g;
@@ -193,6 +194,7 @@ void fillStatusJson(JsonDocument &doc) {
     strlcpy(forced, s.forced, sizeof(forced));
     screen = s.screen;
     thumbRev = s.thumbRev;
+    thumbValid = s.thumbValid;
     camRev = s.camRev;
   }
 
@@ -305,6 +307,7 @@ void fillStatusJson(JsonDocument &doc) {
   root["preview"] = forced[0] ? forced : nullptr;
   root["nowMs"] = millis();
   root["thumbRev"] = thumbRev;
+  root["thumbValid"] = thumbValid;
   root["camRev"] = camRev;
 
   sendJson(200, doc);
@@ -739,7 +742,12 @@ void handleGifGet(int idx) {
 
 // Print-job preview PNG (last thumbnail downloaded via FTPS by the thumbnail task)
 void handleThumbGet() {
-  if (!LittleFS.exists("/thumb.png")) return sendError(404, "Keine Vorschau vorhanden.");
+  bool valid;
+  {
+    StateGuard g;
+    valid = stateRaw().thumbValid;
+  }
+  if (!valid || !LittleFS.exists("/thumb.png")) return sendError(404, "Keine Vorschau vorhanden.");
   File f = LittleFS.open("/thumb.png", "r");
   if (!f) return sendError(404, "Keine Vorschau vorhanden.");
   addCommonHeaders();

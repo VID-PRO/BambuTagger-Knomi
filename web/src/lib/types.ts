@@ -198,6 +198,8 @@ export interface StatusResponse {
   nowMs: number;
   /** Increments whenever the device has decoded a new print-job preview thumbnail. */
   thumbRev?: number;
+  /** True only while the stored thumbnail belongs to the current print job. */
+  thumbValid?: boolean;
   /** Increments whenever the device has decoded a new live-camera still. */
   camRev?: number;
 }

@@ -1067,6 +1067,7 @@ void uiLoop() {
   uint8_t thumbActive = 0;
   uint32_t camRev = 0;
   uint8_t camActive = 0;
+  bool thumbValid = false;
   bool thumbError = false;
   bool camError = false;
   {
@@ -1084,6 +1085,7 @@ void uiLoop() {
     thumbActive = s.thumbActive;
     camRev = s.camRev;
     camActive = s.camActive;
+    thumbValid = s.thumbValid;
     thumbError = s.thumbError;
     camError = s.camError;
   }
@@ -1242,34 +1244,46 @@ void uiLoop() {
   }
 
   // --- background of the printing view: alternate job preview thumbnail and
-  //     live camera stills (5 s each) inside the progress ring.  Falls back to
-  //     the preview permanently while no camera frame is available.
+  //     live camera stills (5 s each) inside the progress ring.  Without a
+  //     valid preview for the current job, stay on the camera continuously;
+  //     never fall back to a stale preview from an earlier job.
   bool printLike = strcmp(s_model.state, "printing") == 0 || strcmp(s_model.state, "paused") == 0 ||
                    strcmp(s_model.state, "finished") == 0;
+  bool thumbAvail = thumbValid && thumbRev > 0;
   bool showCam = false;
   if (printLike && camRev > 0) {
-    if (!s_bgAlternate) {
-      s_bgAlternate = true;
-      s_bgPhaseStart = now;
+    if (!thumbAvail) {
+      s_bgAlternate = false;
+      showCam = true;
+    } else {
+      if (!s_bgAlternate) {
+        s_bgAlternate = true;
+        s_bgPhaseStart = now;
+      }
+      uint32_t phase = now - s_bgPhaseStart;
+      if (phase >= 2 * BG_PHASE_MS) {
+        s_bgPhaseStart = now;
+        phase = 0;
+      }
+      showCam = phase >= BG_PHASE_MS;
     }
-    uint32_t phase = now - s_bgPhaseStart;
-    if (phase >= 2 * BG_PHASE_MS) {
-      s_bgPhaseStart = now;
-      phase = 0;
-    }
-    showCam = phase >= BG_PHASE_MS;
   } else {
     s_bgAlternate = false;
   }
-  uint32_t bgKey = showCam ? (0x80000000u | (camRev << 1) | (camActive & 1u))
-                           : ((thumbRev << 1) | (thumbActive & 1u));
+  uint32_t bgKey = 0x20000000u;
+  const lv_image_dsc_t *bgDsc = nullptr;
+  if (showCam && camRev > 0) {
+    bgKey = 0x80000000u | (camRev << 1) | (camActive & 1u);
+    bgDsc = cameraDsc(camActive);
+  } else if (!showCam && thumbAvail) {
+    bgKey = 0x40000000u | (thumbRev << 1) | (thumbActive & 1u);
+    bgDsc = thumbnailDsc(thumbActive);
+  }
   if (bgKey != s_thumbRev) {
     s_thumbRev = bgKey;
     if (p_thumb) {
-      const lv_image_dsc_t *dsc = showCam ? cameraDsc(camActive)
-                                          : (thumbRev > 0 ? thumbnailDsc(thumbActive) : nullptr);
-      if (dsc) {
-        lv_image_set_src(p_thumb, dsc);
+      if (bgDsc) {
+        lv_image_set_src(p_thumb, bgDsc);
         lv_obj_center(p_thumb);
         lv_obj_remove_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
       } else {

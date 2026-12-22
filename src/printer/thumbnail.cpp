@@ -44,6 +44,7 @@ uint8_t s_published = 0;
 bool s_hasPublished = false;
 uint32_t s_lastAttemptMs = 0;
 uint32_t s_lastAttemptHash = 0;
+volatile uint32_t s_desiredKey = 0;   // latest job key requested by thumbnailService
 volatile bool s_downloading = false;   // true while the FTPS/HTTP download + decode is running
 
 uint32_t fnv1a(const char *s, uint32_t h) {
@@ -191,6 +192,43 @@ void setThumbError(bool err) {
   stateRaw().thumbError = err;
 }
 
+// Drops the currently published preview and its persisted PNG.  Called when a
+// new job starts or a download/decode fails: a stale preview from an earlier
+// job must never be shown (the display stays on the live camera instead).
+bool invalidateThumbnail() {
+  bool hadValid = false;
+  {
+    StateGuard g;
+    RuntimeState &s = stateRaw();
+    hadValid = s.thumbValid;
+    s.thumbValid = false;
+    s.thumbKeyHash = 0;
+  }
+  if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
+  return hadValid;
+}
+
+void failThumb(uint32_t key) {
+  bool drop = false;
+  {
+    StateGuard g;
+    RuntimeState &s = stateRaw();
+    if (key == s_desiredKey) {
+      s.thumbError = true;
+      if (s.thumbValid || s.thumbKeyHash == key) {
+        s.thumbValid = false;
+        s.thumbKeyHash = 0;
+        drop = true;
+      }
+    } else if (s.thumbKeyHash == key) {
+      s.thumbValid = false;
+      s.thumbKeyHash = 0;
+      drop = true;
+    }
+  }
+  if (drop && LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
+}
+
 void thumbTask(void *) {
   ThumbRequest req;
   for (;;) {
@@ -204,39 +242,65 @@ void thumbTask(void *) {
       ftp.begin(req.host, req.code);
       pngSize = ftp.downloadThumbnail(req.job, req.gcodeFile, req.plate, s_png, PNG_MAX);
     }
+    if (req.keyHash != s_desiredKey) {
+      s_downloading = false;
+      LOG_I("Thumbnail: stale request for '%s' dropped", req.job);
+      continue;
+    }
     if (pngSize == 0) {
       s_downloading = false;
-      setThumbError(true);
+      failThumb(req.keyHash);
       LOG_W("Thumbnail: download failed from %s for '%s' (will retry)", req.host, req.job);
       continue;
     }
     uint8_t writeIdx = s_hasPublished ? (uint8_t)(s_published ^ 1) : 0;
     if (!decodePng(s_png, pngSize, s_buf[writeIdx])) {
       s_downloading = false;
-      setThumbError(true);
+      failThumb(req.keyHash);
       LOG_W("Thumbnail: PNG decode failed (%u bytes)", (unsigned)pngSize);
       continue;
     }
+    if (req.keyHash != s_desiredKey) {
+      s_downloading = false;
+      LOG_I("Thumbnail: stale decode for '%s' dropped", req.job);
+      continue;
+    }
     // Persist the PNG so the web UI preview can mirror the same background image.
+    bool saved = false;
     {
       File tf = LittleFS.open("/thumb.tmp", "w");
       if (tf) {
-        tf.write(s_png, pngSize);
+        saved = tf.write(s_png, pngSize) == pngSize;
         tf.close();
-        if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
-        LittleFS.rename("/thumb.tmp", "/thumb.png");
       }
     }
+    bool stale = false;
     {
       StateGuard g;
-      stateRaw().thumbActive = writeIdx;
-      stateRaw().thumbKeyHash = req.keyHash;
-      stateRaw().thumbRev++;
+      RuntimeState &s = stateRaw();
+      if (req.keyHash != s_desiredKey) {
+        stale = true;
+      } else {
+        if (saved) {
+          if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
+          LittleFS.rename("/thumb.tmp", "/thumb.png");
+        }
+        s.thumbActive = writeIdx;
+        s.thumbKeyHash = req.keyHash;
+        s.thumbValid = true;
+        s.thumbRev++;
+        s.thumbError = false;
+      }
+    }
+    if (stale) {
+      LittleFS.remove("/thumb.tmp");
+      s_downloading = false;
+      LOG_I("Thumbnail: stale result for '%s' dropped", req.job);
+      continue;
     }
     s_published = writeIdx;
     s_hasPublished = true;
     s_downloading = false;
-    setThumbError(false);
     LOG_I("Thumbnail: preview ready (%u bytes PNG, %u ms)", (unsigned)pngSize, (unsigned)(millis() - t0));
   }
 }
@@ -244,6 +308,9 @@ void thumbTask(void *) {
 }  // namespace
 
 void thumbnailInit() {
+  // Drop any preview persisted by an earlier boot: it cannot belong to the
+  // current print job and must never be shown as a stale thumbnail.
+  if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
   s_png = (uint8_t *)heap_caps_malloc(PNG_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   for (int i = 0; i < 2; i++) {
     s_buf[i] = (uint8_t *)heap_caps_malloc(THUMB_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -283,6 +350,7 @@ void thumbnailService(uint32_t now, bool connected, const PrinterConfig &cfg, co
   if (haveKey == key && haveKey != 0) return;
 
   if (key == s_lastAttemptHash && (now - s_lastAttemptMs) < RETRY_MS) return;
+  if (key == s_lastAttemptHash && s_downloading) return;
 
   ThumbRequest req{};
   strlcpy(req.host, pvHost, sizeof(req.host));
@@ -291,6 +359,12 @@ void thumbnailService(uint32_t now, bool connected, const PrinterConfig &cfg, co
   strlcpy(req.gcodeFile, st.gcodeFile, sizeof(req.gcodeFile));
   req.plate = st.plateNum;
   req.keyHash = key;
+  // Any previously published preview belongs to an older key (or failed
+  // retry): drop it before fetching so the display stays on the camera until
+  // the new thumbnail is actually ready.
+  s_desiredKey = key;
+  invalidateThumbnail();
+  if (key != s_lastAttemptHash) setThumbError(false);
   if (xQueueOverwrite(s_queue, &req) == pdTRUE) {
     s_lastAttemptMs = now;
     s_lastAttemptHash = key;

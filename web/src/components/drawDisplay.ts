@@ -524,7 +524,9 @@ export function drawRoundDisplay(
   drawBackdrop(ctx, theme);
   const printLike = model.state === 'printing' || model.state === 'paused' || model.state === 'finished';
   if (printLike) {
-    const useCam = Boolean(cam) && Math.floor(timeMs / 5000) % 2 === 1;
+    // Mirror the device: alternate only while both images exist; without a
+    // valid job thumbnail stay on the live camera continuously.
+    const useCam = Boolean(cam) && (!thumb || Math.floor(timeMs / 5000) % 2 === 1);
     const bg = useCam ? cam : thumb;
     if (bg) {
       ctx.save();
