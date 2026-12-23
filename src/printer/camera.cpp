@@ -337,7 +337,12 @@ bool decodeJpeg(const uint8_t *jpg, size_t len, uint8_t *dst) {
 
 void setCamError(bool err) {
   StateGuard g;
-  if (stateRaw().camError != err) stateRaw().camError = err;
+  RuntimeState &st = stateRaw();
+  if (st.camError != err) st.camError = err;
+  // Never keep alternating a stale cached camera frame while the live
+  // camera is failing: the error notice and the preview would contradict
+  // each other. A fresh frame restores camValid on the next success.
+  if (err) st.camValid = false;
 }
 
 void camTask(void *) {
