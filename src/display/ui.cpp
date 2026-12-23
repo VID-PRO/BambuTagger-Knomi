@@ -74,7 +74,11 @@ ValueRow p_value;
 TempRow p_temps;
 
 // Prepare view
-lv_obj_t *q_glow = nullptr, *q_track = nullptr, *q_arc = nullptr;
+lv_obj_t *q_glow = nullptr, *q_inner = nullptr;
+lv_obj_t *q_arcs[4] = {nullptr, nullptr, nullptr, nullptr};
+lv_obj_t *q_dots[8] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+lv_obj_t *q_glyph = nullptr;  // custom-drawn animated reaction glyph (below the text)
+lv_obj_t *q_track = nullptr;
 lv_obj_t *q_job = nullptr, *q_title = nullptr, *q_subtitle = nullptr;
 StatusRow q_status;
 TempRow q_temps;
@@ -150,6 +154,14 @@ constexpr uint32_t NOTICE_PHASE_MS = 5000;
 bool s_noticeAlt = false;
 uint32_t s_noticeStart = 0;
 bool s_headerShowNotice = false;
+
+// Reaction animation state
+constexpr uint32_t ANIM_TICK_MS = 50;  // 20 fps is plenty for the vector reactions
+char s_animKey[48] = "";
+uint32_t s_animLastMs = 0;
+char s_fxReaction[20] = "";
+uint32_t s_fxNow = 0;
+char s_prepareReaction[20] = "";
 
 // ---------------------------------------------------------------- helpers
 
@@ -365,6 +377,476 @@ void setLabelVisible(lv_obj_t *label, bool visible) {
   else lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
 }
 
+// ---------------------------------------------------------------- reaction FX helpers
+
+constexpr float FX_TWO_PI = 6.28318530718f;
+
+float fxOpa(float v) {
+  if (v < 0.0f) v = 0.0f;
+  if (v > 255.0f) v = 255.0f;
+  return v;
+}
+
+lv_opa_t fxOpa8(float v) { return (lv_opa_t)lroundf(fxOpa(v)); }
+
+int fxRound(float v) { return (int)lroundf(v); }
+
+float fxSmooth(float u) {
+  if (u <= 0.0f) return 0.0f;
+  if (u >= 1.0f) return 1.0f;
+  return u * u * (3.0f - 2.0f * u);
+}
+
+/** Draws a line in absolute screen coordinates (used by the custom-drawn reaction glyphs). */
+void fxLine(lv_layer_t *layer, float x1, float y1, float x2, float y2, int width, lv_color_t color, float opa,
+            bool roundCaps = true) {
+  if (opa <= 0.5f || width <= 0) return;
+  lv_draw_line_dsc_t d;
+  lv_draw_line_dsc_init(&d);
+  d.base.layer = layer;
+  d.p1.x = (lv_value_precise_t)fxRound(x1);
+  d.p1.y = (lv_value_precise_t)fxRound(y1);
+  d.p2.x = (lv_value_precise_t)fxRound(x2);
+  d.p2.y = (lv_value_precise_t)fxRound(y2);
+  d.width = width;
+  d.color = color;
+  d.opa = fxOpa8(opa);
+  d.round_start = roundCaps ? 1 : 0;
+  d.round_end = roundCaps ? 1 : 0;
+  lv_draw_line(layer, &d);
+}
+
+/** Draws an arc around `r` (centerline) from startDeg for spanDeg degrees clockwise. */
+void fxArc(lv_layer_t *layer, float cx, float cy, float r, float startDeg, float spanDeg, int width, lv_color_t color,
+           float opa, bool roundCaps = true) {
+  if (opa <= 0.5f || width <= 0 || spanDeg <= 0.1f) return;
+  if (spanDeg > 360.0f) spanDeg = 360.0f;
+  lv_draw_arc_dsc_t d;
+  lv_draw_arc_dsc_init(&d);
+  d.base.layer = layer;
+  d.center.x = (lv_value_precise_t)fxRound(cx);
+  d.center.y = (lv_value_precise_t)fxRound(cy);
+  d.radius = (uint16_t)fxRound(r + width * 0.5f);
+  d.width = width;
+  d.start_angle = (lv_value_precise_t)fxRound(startDeg);
+  d.end_angle = (lv_value_precise_t)fxRound(startDeg + spanDeg);
+  d.color = color;
+  d.opa = fxOpa8(opa);
+  d.rounded = roundCaps ? 1 : 0;
+  lv_draw_arc(layer, &d);
+}
+
+void fxDot(lv_layer_t *layer, float cx, float cy, float r, lv_color_t color, float opa) {
+  if (opa <= 0.5f || r <= 0.0f) return;
+  lv_draw_rect_dsc_t d;
+  lv_draw_rect_dsc_init(&d);
+  d.base.layer = layer;
+  d.radius = LV_RADIUS_CIRCLE;
+  d.bg_color = color;
+  d.bg_opa = fxOpa8(opa);
+  d.border_width = 0;
+  d.outline_width = 0;
+  d.shadow_width = 0;
+  lv_area_t area;
+  area.x1 = fxRound(cx - r);
+  area.y1 = fxRound(cy - r);
+  area.x2 = fxRound(cx + r);
+  area.y2 = fxRound(cy + r);
+  lv_draw_rect(layer, &d, &area);
+}
+
+void fxTri(lv_layer_t *layer, float x1, float y1, float x2, float y2, float x3, float y3, lv_color_t color, float opa) {
+  if (opa <= 0.5f) return;
+  lv_draw_triangle_dsc_t d;
+  lv_draw_triangle_dsc_init(&d);
+  d.base.layer = layer;
+  d.p[0].x = (lv_value_precise_t)fxRound(x1);
+  d.p[0].y = (lv_value_precise_t)fxRound(y1);
+  d.p[1].x = (lv_value_precise_t)fxRound(x2);
+  d.p[1].y = (lv_value_precise_t)fxRound(y2);
+  d.p[2].x = (lv_value_precise_t)fxRound(x3);
+  d.p[2].y = (lv_value_precise_t)fxRound(y3);
+  d.color = color;
+  d.opa = fxOpa8(opa);
+  lv_draw_triangle(layer, &d);
+}
+
+/** Rising wavy heat line: a sine curve moving upward as time advances. */
+void fxWave(lv_layer_t *layer, float x0, float yTop, float yBottom, float amp, float wavelength, float timePhase,
+            int width, lv_color_t color, float opaBottom, float opaTop) {
+  const float k = FX_TWO_PI / wavelength;
+  const float span = yBottom - yTop;
+  float xPrev = x0 + amp * sinf(k * yBottom + timePhase);
+  float yPrev = yBottom;
+  for (float y = yBottom - 2.0f; y >= yTop - 0.01f; y -= 2.0f) {
+    float x = x0 + amp * sinf(k * y + timePhase);
+    float u = span > 0.0f ? (yBottom - y) / span : 0.0f;
+    fxLine(layer, xPrev, yPrev, x, y, width, color, opaBottom + (opaTop - opaBottom) * u, true);
+    xPrev = x;
+    yPrev = y;
+  }
+}
+
+/** Draws the reaction-specific animated glyph in the free strip below the prepare text. */
+void drawReactionGlyph(lv_layer_t *layer, const char *reaction, uint32_t now, const Palette &pal) {
+  if (!layer || !reaction || !reaction[0]) return;
+  const float s = (float)now / 1000.0f;
+
+  if (strcmp(reaction, "prepare") == 0) {
+    const float xs[3] = {106.0f, 120.0f, 134.0f};
+    for (int i = 0; i < 3; i++) {
+      float ph = 0.5f + 0.5f * sinf(FX_TWO_PI * (s * 1.4f - i * 0.18f));
+      fxDot(layer, xs[i], 158.0f, 3.0f, pal.accent, 55.0f + 200.0f * ph);
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "heating_nozzle") == 0) {
+    // Thermometer with a gently rising mercury column and rising heat waves.
+    fxLine(layer, 101.0f, 151.0f, 101.0f, 162.0f, 7, pal.muted, 70.0f);
+    fxDot(layer, 101.0f, 162.5f, 5.8f, pal.muted, 70.0f);
+    float fill = 0.35f + 0.45f * (0.5f + 0.5f * sinf(FX_TWO_PI * (s / 2.0f - 0.25f)));
+    float topY = 161.5f - 11.0f * fill;
+    fxLine(layer, 101.0f, topY, 101.0f, 162.0f, 3.4f, pal.warning, 255.0f);
+    fxDot(layer, 101.0f, 162.5f, 3.6f, pal.warning, 255.0f);
+    fxDot(layer, 101.0f, topY, 2.0f, pal.warning, 255.0f);
+    for (int i = 0; i < 3; i++) {
+      fxWave(layer, 121.0f + i * 10.0f, 149.0f, 165.0f, 2.0f, 11.0f, s * 5.0f + i * 0.9f, 2, pal.warning, 215.0f,
+             70.0f);
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "heating_bed") == 0) {
+    // Heated bed plate with rising heat waves.
+    fxLine(layer, 92.0f, 164.0f, 148.0f, 164.0f, 3, pal.warning, 255.0f);
+    fxLine(layer, 100.0f, 164.0f, 100.0f, 168.0f, 2, pal.warning, 140.0f);
+    fxLine(layer, 140.0f, 164.0f, 140.0f, 168.0f, 2, pal.warning, 140.0f);
+    for (int i = 0; i < 3; i++) {
+      fxWave(layer, 106.0f + i * 14.0f, 148.0f, 161.0f, 2.0f, 11.0f, s * 4.5f + i * 0.8f, 2, pal.warning, 215.0f,
+             65.0f);
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "homing") == 0) {
+    // Crosshair with X/Y position dots converging on the origin.
+    fxLine(layer, 94.0f, 158.0f, 146.0f, 158.0f, 2, pal.muted, 75.0f);
+    fxLine(layer, 120.0f, 147.0f, 120.0f, 169.0f, 2, pal.muted, 75.0f);
+    fxDot(layer, 94.0f, 158.0f, 1.5f, pal.muted, 120.0f);
+    fxDot(layer, 146.0f, 158.0f, 1.5f, pal.muted, 120.0f);
+    fxDot(layer, 120.0f, 147.0f, 1.5f, pal.muted, 120.0f);
+    fxDot(layer, 120.0f, 169.0f, 1.5f, pal.muted, 120.0f);
+    float pulse = 0.5f + 0.5f * sinf(FX_TWO_PI * s / 0.8f);
+    fxArc(layer, 120.0f, 158.0f, 6.0f, 0.0f, 360.0f, 2, pal.accent2, 80.0f + 110.0f * pulse);
+    float u = fmodf(s / 1.8f, 1.0f);
+    bool dwell = u > 0.72f;
+    float k = dwell ? 1.0f : fxSmooth(u / 0.72f);
+    fxDot(layer, 102.0f + 18.0f * k, 158.0f, 3.0f, pal.accent, 255.0f);
+    fxDot(layer, 120.0f, 168.0f - 10.0f * k, 3.0f, pal.accent2, 255.0f);
+    return;
+  }
+
+  if (strcmp(reaction, "bed_leveling") == 0) {
+    // 3x3 probe mesh with a scanning highlight wave.
+    const float xs[3] = {106.0f, 120.0f, 134.0f};
+    const float ys[3] = {151.5f, 158.0f, 164.5f};
+    float phase = fmodf(s / 1.8f, 1.0f);
+    int k = 0;
+    for (int r = 0; r < 3; r++) {
+      for (int c = 0; c < 3; c++, k++) {
+        float w = 0.5f + 0.5f * cosf(FX_TWO_PI * (phase - (float)k / 9.0f));
+        float hi = w * w * w;
+        fxDot(layer, xs[c], ys[r], 2.0f + 1.0f * hi, hi > 0.55f ? pal.accent2 : pal.accent, 45.0f + 210.0f * hi);
+      }
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "nozzle_cleaning") == 0) {
+    // Wiper sliding back and forth along a rail with tiny droplets trailing.
+    fxLine(layer, 93.0f, 165.0f, 147.0f, 165.0f, 2, pal.muted, 80.0f);
+    float ph = FX_TWO_PI * s / 1.7f;
+    float x = 120.0f + 22.0f * sinf(ph);
+    float dir = cosf(ph);
+    fxLine(layer, x, 149.0f, x, 165.0f, 4, pal.accent, 255.0f);
+    fxDot(layer, x, 165.0f, 2.2f, pal.accent, 255.0f);
+    fxDot(layer, x - dir * 6.0f, 154.0f, 1.4f, pal.accent2, 140.0f);
+    fxDot(layer, x - dir * 11.0f, 159.0f, 1.1f, pal.accent2, 80.0f);
+    return;
+  }
+
+  if (strcmp(reaction, "calibrating") == 0) {
+    // Gauge with a sweeping needle.
+    const float cx = 120.0f, cy = 161.0f;
+    fxArc(layer, cx, cy, 13.0f, 180.0f, 180.0f, 2, pal.muted, 85.0f);
+    float needle = 270.0f + 65.0f * sinf(FX_TWO_PI * s / 1.4f);
+    fxArc(layer, cx, cy, 13.0f, 180.0f, needle - 180.0f, 3, pal.accent, 230.0f);
+    float rad = needle * (PI / 180.0f);
+    fxLine(layer, cx, cy, cx + cosf(rad) * 11.0f, cy + sinf(rad) * 11.0f, 2, pal.accent, 255.0f);
+    fxDot(layer, cx, cy, 2.8f, pal.accent2, 255.0f);
+    return;
+  }
+
+  if (strcmp(reaction, "filament_change") == 0) {
+    // Two opposing swap arrows rotating slowly around each other.
+    const float cx = 120.0f, cy = 158.0f, r = 8.6f;
+    float base = s * 70.0f;
+    for (int i = 0; i < 2; i++) {
+      float start = base + i * 180.0f;
+      float end = start + 100.0f;
+      lv_color_t col = i == 0 ? pal.accent : pal.accent2;
+      fxArc(layer, cx, cy, r, start, 100.0f, 2, col, 240.0f);
+      float aEnd = end * (PI / 180.0f);
+      float aTip = (end + 26.0f) * (PI / 180.0f);
+      fxTri(layer, cx + cosf(aTip) * r, cy + sinf(aTip) * r, cx + cosf(aEnd) * (r - 3.0f),
+            cy + sinf(aEnd) * (r - 3.0f), cx + cosf(aEnd) * (r + 3.0f), cy + sinf(aEnd) * (r + 3.0f), col, 250.0f);
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "filament_load") == 0 || strcmp(reaction, "filament_unload") == 0) {
+    // Filament dashes travelling down into (load) or up out of (unload) the extruder.
+    bool load = strcmp(reaction, "filament_load") == 0;
+    lv_color_t col = load ? pal.accent : pal.accent2;
+    fxLine(layer, 120.0f, 151.0f, 120.0f, 165.0f, 1, pal.muted, 55.0f);
+    float phase = fmodf(s * 20.0f, 21.0f);
+    for (int k = 0; k < 3; k++) {
+      if (load) {
+        float y0 = 147.0f + fmodf(phase + k * 7.0f, 21.0f);
+        if (y0 <= 160.0f) fxLine(layer, 120.0f, y0, 120.0f, y0 + 4.0f, 4, col, 250.0f);
+      } else {
+        float y0 = 152.0f + fmodf(-phase + k * 7.0f + 42.0f, 21.0f);
+        if (y0 >= 152.0f && y0 <= 165.0f) fxLine(layer, 120.0f, y0, 120.0f, y0 + 4.0f, 4, col, 250.0f);
+      }
+    }
+    if (load) {
+      fxTri(layer, 120.0f, 168.5f, 115.0f, 163.0f, 125.0f, 163.0f, col, 255.0f);
+    } else {
+      fxTri(layer, 120.0f, 147.5f, 115.0f, 153.0f, 125.0f, 153.0f, col, 255.0f);
+    }
+    return;
+  }
+
+  if (strcmp(reaction, "cooling_chamber") == 0) {
+    // Three-blade fan spinning in the glyph strip.
+    const float cx = 120.0f, cy = 158.0f;
+    float base = s * 240.0f;
+    for (int i = 0; i < 3; i++) {
+      float rad = (base + i * 120.0f) * (PI / 180.0f);
+      fxLine(layer, cx + cosf(rad) * 3.0f, cy + sinf(rad) * 3.0f, cx + cosf(rad) * 10.0f, cy + sinf(rad) * 10.0f,
+             3, pal.accent2, 235.0f);
+    }
+    fxDot(layer, cx, cy, 2.6f, pal.accent, 255.0f);
+    return;
+  }
+}
+
+void glyphDrawCb(lv_event_t *e) {
+  lv_layer_t *layer = lv_event_get_layer(e);
+  drawReactionGlyph(layer, s_fxReaction, s_fxNow, s_pal);
+}
+
+// ---------------------------------------------------------------- prepare reaction FX
+
+void showFx(lv_obj_t *o) {
+  if (o) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+void hideFx(lv_obj_t *o) {
+  if (o) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+void styleFxArc(lv_obj_t *a, lv_color_t color, lv_opa_t opa) {
+  if (!a) return;
+  lv_obj_set_style_arc_color(a, color, LV_PART_INDICATOR);
+  lv_obj_set_style_arc_opa(a, opa, LV_PART_INDICATOR);
+}
+
+void setArcDeg(lv_obj_t *a, float startDeg, float spanDeg) {
+  if (!a) return;
+  if (spanDeg <= 0.5f) {
+    lv_arc_set_angles(a, 0, 0);
+    return;
+  }
+  if (spanDeg >= 359.5f) {
+    lv_arc_set_angles(a, 0, 360);
+    return;
+  }
+  int32_t spanI = (int32_t)lroundf(spanDeg);
+  if (spanI < 1) spanI = 1;
+  if (spanI > 359) spanI = 359;
+  float s = fmodf(startDeg, 360.0f);
+  if (s < 0.0f) s += 360.0f;
+  int32_t startI = (int32_t)floorf(s);
+  if (startI >= 360) startI -= 360;
+  lv_arc_set_angles(a, startI, startI + spanI);
+}
+
+void styleFxDot(lv_obj_t *dot, lv_color_t color, lv_opa_t opa) {
+  if (!dot) return;
+  lv_obj_set_style_bg_color(dot, color, 0);
+  lv_obj_set_style_bg_opa(dot, opa, 0);
+}
+
+void setupPrepareReaction(const char *reaction) {
+  hideFx(q_glow);
+  hideFx(q_inner);
+  for (int i = 0; i < 4; i++) hideFx(q_arcs[i]);
+  for (int i = 0; i < 8; i++) hideFx(q_dots[i]);
+  lv_arc_set_angles(q_glow, 0, 0);
+  lv_arc_set_angles(q_inner, 0, 0);
+  for (int i = 0; i < 4; i++) lv_arc_set_angles(q_arcs[i], 0, 0);
+
+  const Palette &pal = s_pal;
+  if (strcmp(reaction, "heating_nozzle") == 0) {
+    styleFxArc(q_arcs[0], pal.warning, 235);
+    styleFxArc(q_arcs[1], pal.warning, 180);
+    styleFxArc(q_arcs[2], pal.warning, 125);
+    showFx(q_arcs[0]);
+    showFx(q_arcs[1]);
+    showFx(q_arcs[2]);
+    styleFxArc(q_glow, pal.warning, 18);
+    lv_arc_set_angles(q_glow, 0, 360);
+    showFx(q_glow);
+  } else if (strcmp(reaction, "heating_bed") == 0) {
+    styleFxArc(q_arcs[0], pal.warning, 235);
+    showFx(q_arcs[0]);
+    styleFxArc(q_inner, pal.warning, 165);
+    showFx(q_inner);
+    styleFxArc(q_glow, pal.warning, 20);
+    showFx(q_glow);
+  } else if (strcmp(reaction, "homing") == 0) {
+    styleFxArc(q_arcs[0], pal.accent, 255);
+    styleFxArc(q_arcs[1], pal.accent2, 105);
+    showFx(q_arcs[0]);
+    showFx(q_arcs[1]);
+  } else if (strcmp(reaction, "bed_leveling") == 0) {
+    for (int j = 0; j < 8; j++) {
+      float a = (-90.0f + j * 45.0f) * (PI / 180.0f);
+      int x = fxRound(CX + cosf(a) * 98.0f - 4.0f);
+      int y = fxRound(CY + sinf(a) * 98.0f - 4.0f);
+      lv_obj_set_pos(q_dots[j], x, y);
+      styleFxDot(q_dots[j], pal.accent, 110);
+      showFx(q_dots[j]);
+    }
+  } else if (strcmp(reaction, "nozzle_cleaning") == 0) {
+    styleFxArc(q_arcs[0], pal.accent2, 85);
+    styleFxArc(q_arcs[1], pal.accent, 255);
+    showFx(q_arcs[0]);
+    showFx(q_arcs[1]);
+    styleFxArc(q_glow, pal.accent, 22);
+    showFx(q_glow);
+  } else if (strcmp(reaction, "calibrating") == 0) {
+    styleFxArc(q_arcs[0], pal.accent, 240);
+    styleFxArc(q_arcs[1], pal.accent2, 205);
+    styleFxArc(q_inner, pal.accent2, 130);
+    showFx(q_arcs[0]);
+    showFx(q_arcs[1]);
+    showFx(q_inner);
+  } else if (strcmp(reaction, "filament_change") == 0) {
+    styleFxArc(q_arcs[0], pal.accent, 245);
+    styleFxArc(q_arcs[1], pal.accent2, 225);
+    showFx(q_arcs[0]);
+    showFx(q_arcs[1]);
+  } else if (strcmp(reaction, "filament_load") == 0 || strcmp(reaction, "filament_unload") == 0) {
+    lv_color_t c = strcmp(reaction, "filament_load") == 0 ? pal.accent : pal.accent2;
+    styleFxArc(q_arcs[0], c, 245);
+    styleFxArc(q_arcs[1], c, 245);
+    styleFxArc(q_arcs[2], c, 85);
+    styleFxArc(q_arcs[3], c, 85);
+    for (int i = 0; i < 4; i++) showFx(q_arcs[i]);
+  } else if (strcmp(reaction, "cooling_chamber") == 0) {
+    for (int i = 0; i < 4; i++) {
+      styleFxArc(q_arcs[i], pal.accent2, 215);
+      showFx(q_arcs[i]);
+    }
+    styleFxArc(q_glow, pal.accent2, 14);
+    lv_arc_set_angles(q_glow, 0, 360);
+    showFx(q_glow);
+    styleFxArc(q_inner, pal.accent2, 120);
+    showFx(q_inner);
+  } else {
+    // Generic "prepare" spinner.
+    styleFxArc(q_arcs[0], pal.accent, 255);
+    showFx(q_arcs[0]);
+    styleFxArc(q_glow, pal.accent, 24);
+    showFx(q_glow);
+  }
+}
+
+void updatePrepareReaction(const char *reaction, uint32_t now) {
+  const float s = (float)now / 1000.0f;
+  const Palette &pal = s_pal;
+
+  if (strcmp(reaction, "heating_nozzle") == 0) {
+    float base = s * 60.0f;
+    for (int i = 0; i < 3; i++) {
+      float center = base + i * 120.0f;
+      float span = 44.0f + 10.0f * sinf(FX_TWO_PI * (s / 1.2f - i * 0.12f));
+      setArcDeg(q_arcs[i], center - span * 0.5f, span);
+    }
+  } else if (strcmp(reaction, "heating_bed") == 0) {
+    float theta = 55.0f + 25.0f * sinf(FX_TWO_PI * s / 2.0f);
+    setArcDeg(q_arcs[0], 90.0f - theta, theta * 2.0f);
+    setArcDeg(q_glow, 90.0f - theta, theta * 2.0f);
+    float theta2 = theta * 0.62f;
+    setArcDeg(q_inner, 90.0f - theta2, theta2 * 2.0f);
+  } else if (strcmp(reaction, "homing") == 0) {
+    float headEnd = s * (360.0f / 1.2f);
+    setArcDeg(q_arcs[0], headEnd - 38.0f, 38.0f);
+    setArcDeg(q_arcs[1], headEnd - 84.0f, 46.0f);
+  } else if (strcmp(reaction, "bed_leveling") == 0) {
+    float phase = fmodf(s / 1.9f, 1.0f);
+    for (int j = 0; j < 8; j++) {
+      float w = 0.5f + 0.5f * cosf(FX_TWO_PI * (phase - (float)j / 8.0f));
+      float hi = w * w * w;
+      lv_opa_t opa = fxOpa8(55.0f + 200.0f * hi);
+      lv_obj_set_style_bg_color(q_dots[j], hi > 0.55f ? pal.accent2 : pal.accent, 0);
+      lv_obj_set_style_bg_opa(q_dots[j], opa, 0);
+    }
+  } else if (strcmp(reaction, "nozzle_cleaning") == 0) {
+    float center = 270.0f + 75.0f * sinf(FX_TWO_PI * s / 1.7f);
+    setArcDeg(q_arcs[1], center - 28.0f, 56.0f);
+    setArcDeg(q_glow, center - 28.0f, 56.0f);
+    setArcDeg(q_arcs[0], center - 48.0f, 96.0f);
+  } else if (strcmp(reaction, "calibrating") == 0) {
+    setArcDeg(q_arcs[0], s * 150.0f, 74.0f);
+    setArcDeg(q_arcs[1], -s * 225.0f - 19.0f, 38.0f);
+    setArcDeg(q_inner, -s * 112.5f, 90.0f);
+  } else if (strcmp(reaction, "filament_change") == 0) {
+    float base = s * 90.0f;
+    float sw = 0.5f + 0.5f * sinf(FX_TWO_PI * s / 1.8f);
+    float spanA = 45.0f + 35.0f * sw;
+    float spanB = 45.0f + 35.0f * (1.0f - sw);
+    setArcDeg(q_arcs[0], base, spanA);
+    setArcDeg(q_arcs[1], base + 180.0f, spanB);
+  } else if (strcmp(reaction, "filament_load") == 0 || strcmp(reaction, "filament_unload") == 0) {
+    bool load = strcmp(reaction, "filament_load") == 0;
+    float b = (load ? 1.0f : -1.0f) * s * 160.0f;
+    setArcDeg(q_arcs[0], b, 28.0f);
+    setArcDeg(q_arcs[1], b + 180.0f, 28.0f);
+    float trailStart = load ? (b - 16.0f) : (b + 28.0f);
+    setArcDeg(q_arcs[2], trailStart, 16.0f);
+    setArcDeg(q_arcs[3], trailStart + 180.0f, 16.0f);
+  } else if (strcmp(reaction, "cooling_chamber") == 0) {
+    float base = s * 112.5f;
+    for (int i = 0; i < 4; i++) {
+      float center = base + i * 90.0f;
+      setArcDeg(q_arcs[i], center - 27.0f, 54.0f);
+    }
+    setArcDeg(q_inner, -s * 90.0f, 100.0f);
+  } else {
+    float start = s * (360.0f / 1.4f);
+    setArcDeg(q_arcs[0], start, 64.0f);
+    setArcDeg(q_glow, start, 64.0f);
+  }
+
+  strlcpy(s_fxReaction, reaction, sizeof(s_fxReaction));
+  s_fxNow = now;
+  if (q_glyph) lv_obj_invalidate(q_glyph);
+}
+
 // ---------------------------------------------------------------- build views
 
 void buildPrintView(const Palette &pal) {
@@ -382,6 +864,7 @@ void buildPrintView(const Palette &pal) {
   lv_obj_remove_flag(p_thumb, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(p_thumb, LV_OBJ_FLAG_HIDDEN);
   p_glow = makeArc(s_vPrint, 196, 24, pal.accent, 28);
+  lv_arc_set_rotation(p_glow, 270);
   p_track = makeCircle(s_vPrint, 206, 10, pal.track);
   p_arc = makeArc(s_vPrint, 196, 10, pal.accent);
   lv_arc_set_rotation(p_arc, 270);
@@ -407,8 +890,20 @@ void buildPrepareView(const Palette &pal) {
   s_vPrepare = makeView(s_scr);
   q_glow = makeArc(s_vPrepare, 196, 24, pal.accent, 28);
   q_track = makeCircle(s_vPrepare, 206, 10, pal.track);
-  q_arc = makeArc(s_vPrepare, 196, 10, pal.accent);
-  lv_arc_set_angles(q_arc, 0, 89);
+  q_inner = makeArc(s_vPrepare, 168, 3, pal.accent2);
+  for (int i = 0; i < 4; i++) {
+    q_arcs[i] = makeArc(s_vPrepare, 196, 10, pal.accent);
+    lv_obj_add_flag(q_arcs[i], LV_OBJ_FLAG_HIDDEN);
+  }
+  lv_obj_add_flag(q_inner, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(q_glow, LV_OBJ_FLAG_HIDDEN);
+  for (int i = 0; i < 8; i++) {
+    q_dots[i] = makeDot(s_vPrepare, 8, pal.accent);
+    lv_obj_add_flag(q_dots[i], LV_OBJ_FLAG_HIDDEN);
+  }
+  q_glyph = makeBase(s_vPrepare, 160, 24);
+  lv_obj_set_pos(q_glyph, 40, 146);
+  lv_obj_add_event_cb(q_glyph, glyphDrawCb, LV_EVENT_DRAW_MAIN, nullptr);
   q_job = makeLabel(s_vPrepare, &poppins_10, pal.muted, 168);
   labelCenterAt(q_job, 63);
   q_status = makeStatusRow(s_vPrepare, 84, pal);
@@ -424,6 +919,7 @@ void buildErrorView(const Palette &pal) {
   e_glow = makeArc(s_vError, 196, 24, pal.danger, 18);
   e_track = makeCircle(s_vError, 206, 10, pal.track);
   e_ring = makeArc(s_vError, 196, 5, pal.danger, 200);
+  lv_arc_set_angles(e_glow, 0, 360);
   lv_arc_set_angles(e_ring, 0, 360);
   e_job = makeLabel(s_vError, &poppins_10, pal.muted, 168);
   labelCenterAt(e_job, 63);
@@ -580,6 +1076,10 @@ void buildUi(const Palette &pal) {
     s_scr = nullptr;
     s_currentView = nullptr;
     s_hasRendered = false;
+    s_animKey[0] = '\0';
+    s_prepareReaction[0] = '\0';
+    s_animLastMs = 0;
+    s_fxReaction[0] = '\0';
   }
   s_pal = pal;
   s_scr = lv_obj_create(nullptr);
@@ -647,9 +1147,12 @@ void refreshPrint(const ScreenModel &m) {
   lv_obj_set_style_arc_opa(p_glow, finished ? 44 : 26, LV_PART_INDICATOR);
   if (m.progress <= 0) {
     lv_obj_add_flag(p_arc, LV_OBJ_FLAG_HIDDEN);
+    lv_arc_set_angles(p_glow, 0, 0);
   } else {
     lv_obj_remove_flag(p_arc, LV_OBJ_FLAG_HIDDEN);
-    lv_arc_set_angles(p_arc, 0, m.progress >= 100 ? 360 : (float)m.progress * 3.6f);
+    float endAngle = m.progress >= 100 ? 360 : (float)m.progress * 3.6f;
+    lv_arc_set_angles(p_arc, 0, endAngle);
+    lv_arc_set_angles(p_glow, 0, endAngle);
   }
   applyPrintHeader(m, s_headerShowNotice);
   setStatusRow(p_status, m.status, ring);
@@ -661,14 +1164,15 @@ void refreshPrint(const ScreenModel &m) {
   lv_label_set_text(p_layer, m.layer);
   setLabelVisible(p_layer, m.layer[0] != '\0');
   setTempRow(p_temps, m.nozzle, m.bed, m.showTemps);
-  bool showDots = strcmp(m.state, "printing") == 0;
-  for (int i = 0; i < 3; i++) setLabelVisible(p_dots[i], showDots);
+  bool showDots = strcmp(m.state, "printing") == 0 || finished;
+  for (int i = 0; i < 3; i++) {
+    lv_obj_set_style_bg_color(p_dots[i], finished ? pal.success : pal.accent2, 0);
+    setLabelVisible(p_dots[i], showDots);
+  }
 }
 
 void refreshPrepare(const ScreenModel &m) {
   const Palette &pal = s_pal;
-  lv_obj_set_style_arc_color(q_arc, pal.accent, LV_PART_INDICATOR);
-  lv_obj_set_style_arc_color(q_glow, pal.accent, LV_PART_INDICATOR);
   bool showJob = m.showJob && m.job[0];
   lv_label_set_text(q_job, showJob ? m.job : "");
   setLabelVisible(q_job, showJob);
@@ -866,6 +1370,14 @@ void hideGif() {
 void updateAnimations(const ScreenModel &m, uint32_t now) {
   lv_obj_t *view = s_currentView;
   if (!view || view == s_vGif) return;
+
+  char key[48];
+  snprintf(key, sizeof(key), "%s|%s", m.state, m.reaction);
+  bool stateChanged = strcmp(key, s_animKey) != 0;
+  if (!stateChanged && (uint32_t)(now - s_animLastMs) < ANIM_TICK_MS) return;
+  s_animLastMs = now;
+  if (stateChanged) strlcpy(s_animKey, key, sizeof(s_animKey));
+
   float t = (float)now;
 
   if (view == s_vPrint) {
@@ -877,23 +1389,50 @@ void updateAnimations(const ScreenModel &m, uint32_t now) {
         int x = (int)lroundf(CX + cosf(base) * r - size / 2.0f);
         int y = (int)lroundf(CY + sinf(base) * r - size / 2.0f);
         lv_obj_set_pos(p_dots[i], x, y);
+        lv_obj_set_style_bg_opa(p_dots[i], i == 0 ? LV_OPA_COVER : i == 1 ? 140 : 70, 0);
       }
       lv_opa_t dotOpa = (lv_opa_t)(185 + 70 * (0.5f + 0.5f * sinf(t / 380.0f)));
       lv_obj_set_style_bg_opa(p_status.dot, dotOpa, 0);
     } else if (strcmp(m.state, "finished") == 0) {
+      // Slow celebratory orbit plus gentle glow/dot breathing around the full ring.
+      for (int i = 0; i < 3; i++) {
+        float base = -PI / 2.0f + (t / 7000.0f) * 2.0f * PI + (i == 0 ? 0.0f : i == 1 ? -0.15f : -0.30f);
+        int size = i == 0 ? 6 : i == 1 ? 4 : 3;
+        float r = 110.5f + size / 2.0f;
+        int x = (int)lroundf(CX + cosf(base) * r - size / 2.0f);
+        int y = (int)lroundf(CY + sinf(base) * r - size / 2.0f);
+        lv_obj_set_pos(p_dots[i], x, y);
+        float tw = 0.55f + 0.45f * (0.5f + 0.5f * sinf(t / 600.0f + i * 1.7f));
+        int baseOpa = i == 0 ? 255 : i == 1 ? 150 : 85;
+        lv_obj_set_style_bg_opa(p_dots[i], (lv_opa_t)lroundf(baseOpa * tw), 0);
+      }
       lv_opa_t dotOpa = (lv_opa_t)(205 + 50 * (0.5f + 0.5f * sinf(t / 650.0f)));
       lv_obj_set_style_bg_opa(p_status.dot, dotOpa, 0);
       lv_opa_t glowOpa = (lv_opa_t)(40 + 16 * (0.5f + 0.5f * sinf(t / 650.0f)));
       lv_obj_set_style_arc_opa(p_glow, glowOpa, LV_PART_INDICATOR);
+    } else if (strcmp(m.state, "paused") == 0) {
+      float pulse = 0.5f + 0.5f * sinf(t / 700.0f);
+      lv_obj_set_style_arc_opa(p_glow, (lv_opa_t)lroundf(24.0f + 30.0f * pulse), LV_PART_INDICATOR);
+      lv_obj_set_style_bg_opa(p_status.dot, (lv_opa_t)lroundf(185.0f + 60.0f * pulse), 0);
     }
   } else if (view == s_vPrepare) {
-    int rot = (int)((now / 1400.0f) * 360.0f) % 360;
-    lv_arc_set_rotation(q_arc, rot);
+    if (strcmp(m.reaction, s_prepareReaction) != 0) {
+      strlcpy(s_prepareReaction, m.reaction, sizeof(s_prepareReaction));
+      setupPrepareReaction(m.reaction);
+    }
+    updatePrepareReaction(m.reaction, now);
     lv_obj_set_style_bg_opa(q_status.dot, (lv_opa_t)(185 + 70 * (0.5f + 0.5f * sinf(t / 380.0f))), 0);
   } else if (view == s_vError) {
-    lv_opa_t ringOpa = (lv_opa_t)(140 + 75 * (0.5f + 0.5f * sinf(t / 360.0f)));
+    // Double-beat "heartbeat" warning pulse.
+    float phase = fmodf(t / 1600.0f, 1.0f);
+    float d1 = (phase - 0.12f) / 0.055f;
+    float d2 = (phase - 0.30f) / 0.070f;
+    float beat = expf(-d1 * d1) + 0.65f * expf(-d2 * d2);
+    if (beat > 1.0f) beat = 1.0f;
+    lv_opa_t ringOpa = (lv_opa_t)lroundf(95.0f + 160.0f * beat);
+    lv_opa_t glowOpa = (lv_opa_t)lroundf(4.0f + 24.0f * beat);
     lv_obj_set_style_arc_opa(e_ring, ringOpa, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_opa(e_glow, (lv_opa_t)(12 + 10 * (0.5f + 0.5f * sinf(t / 360.0f))), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_opa(e_glow, glowOpa, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(e_status.dot, ringOpa, 0);
   } else if (view == s_vIdle) {
     lv_opa_t arcOpa = (lv_opa_t)(165 + 90 * (0.5f + 0.5f * sinf(t / 900.0f)));

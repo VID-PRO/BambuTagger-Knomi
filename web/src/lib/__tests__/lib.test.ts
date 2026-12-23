@@ -62,6 +62,7 @@ describe('reaction resolution', () => {
   });
 
   it('maps preparation stages to their slots', () => {
+    expect(resolveReaction(demoPrinterFor('prepare'))).toBe('prepare');
     expect(resolveReaction(demoPrinterFor('heating_nozzle'))).toBe('heating_nozzle');
     expect(resolveReaction(demoPrinterFor('heating_bed'))).toBe('heating_bed');
     expect(resolveReaction(demoPrinterFor('homing'))).toBe('homing');

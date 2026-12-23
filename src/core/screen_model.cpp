@@ -228,7 +228,7 @@ PrinterStatus demoPrinterForReaction(const char *slot, const char *printerName) 
       float nozzle, nozzleTarget, bed, bedTarget;
     };
     static const Stage stages[] = {
-        {"prepare", 0, 150.0f, 220.0f, 45.0f, 60.0f},
+        {"prepare", 0, 219.6f, 220.0f, 59.8f, 60.0f},
         {"heating_nozzle", 7, 184.2f, 220.0f, 58.5f, 60.0f},
         {"heating_bed", 2, 92.0f, 220.0f, 41.3f, 60.0f},
         {"homing", 13, 219.8f, 220.0f, 59.9f, 60.0f},

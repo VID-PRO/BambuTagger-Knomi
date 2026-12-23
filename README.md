@@ -248,6 +248,8 @@ Welcher Platz erscheint, leitet die Firmware aus `gcode_state` und `stg_cur` ab:
 | Fertig | `gcode_state = FINISH` (bleibt 30 Minuten sichtbar) |
 | Fehlgeschlagen | `gcode_state = FAILED` oder HMS-Meldungen im Bereitschaftszustand |
 
+Jeder Reaktionsplatz hat eine eigene, zur Drucker-Aktion passende Vektor-Animation, die auch die Web-Vorschau spiegelt: Düse heizen (Thermometer mit aufsteigenden Hitzewellen), Bett heizen (beheizte Platte mit Wärmewellen), Referenzieren (Achsenkreuz mit einfahrenden Positionspunkten), Nivellieren (wandernde Probepunkte am Ring und 3×3-Mesh), Düse reinigen (hin- und herfahrender Wischer), Kalibrierung (Zeigerinstrument), Filamentwechsel (rotierende Tauschpfeile), Filament laden/entladen (gerichtete Filamentstriche mit Pfeil), Kammer kühlen (rotierender Lüfter), Druckt (umlaufende Punkte am Fortschrittsring), Pausiert (atmender Warnring), Fertig (Glühen mit Funken) und Fehlgeschlagen (pulsierender Herzschlag-Ring).
+
 ### Anzeigemodi
 
 - **Reaktion & Status abwechseln** (Standard): Hat ein Zustand ein eigenes GIF, wechselt das Display alle *N* Sekunden (4–30 s, Standard 10 s) zwischen GIF und integrierter Vektor-Statusansicht. Ohne eigenes GIF bleibt die Vektoransicht stehen.

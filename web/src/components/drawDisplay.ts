@@ -201,6 +201,372 @@ function drawSweep(ctx: CanvasRenderingContext2D, radius: number, lw: number, co
   drawGlowArc(ctx, radius, rot, rot + sweep, color, lw, { glow: 0.12 });
 }
 
+// ------------------------------------------------------------------ reaction FX
+// Mirrors the firmware's integrated vector reactions (src/display/ui.cpp).
+
+const DEG = Math.PI / 180;
+const TWO_PI = Math.PI * 2;
+
+function smooth01(u: number) {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  return u * u * (3 - 2 * u);
+}
+
+function fxArc(
+  ctx: CanvasRenderingContext2D,
+  radius: number,
+  startDeg: number,
+  spanDeg: number,
+  width: number,
+  color: string,
+  alpha = 1,
+  round = true,
+) {
+  if (spanDeg <= 0.1 || alpha <= 0 || width <= 0) return;
+  ctx.save();
+  ctx.lineCap = round ? 'round' : 'butt';
+  ctx.beginPath();
+  ctx.arc(CX, CY, radius, startDeg * DEG, (startDeg + spanDeg) * DEG);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = rgba(color, Math.min(1, alpha));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glyphLine(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  width: number,
+  color: string,
+  alpha: number,
+  round = true,
+) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.lineCap = round ? 'round' : 'butt';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = rgba(color, Math.min(1, alpha));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glyphArc(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  startDeg: number,
+  spanDeg: number,
+  width: number,
+  color: string,
+  alpha: number,
+  round = true,
+) {
+  if (alpha <= 0 || spanDeg <= 0.1) return;
+  ctx.save();
+  ctx.lineCap = round ? 'round' : 'butt';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, startDeg * DEG, (startDeg + spanDeg) * DEG);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = rgba(color, Math.min(1, alpha));
+  ctx.stroke();
+  ctx.restore();
+}
+
+function glyphDot(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string, alpha: number) {
+  if (alpha <= 0 || r <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TWO_PI);
+  ctx.fillStyle = rgba(color, Math.min(1, alpha));
+  ctx.fill();
+  ctx.restore();
+}
+
+function glyphTri(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  x3: number,
+  y3: number,
+  color: string,
+  alpha: number,
+) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineTo(x3, y3);
+  ctx.closePath();
+  ctx.fillStyle = rgba(color, alpha > 1 ? 1 : alpha);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Rising wavy heat line (matches fxWave in ui.cpp). */
+function glyphWave(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  yTop: number,
+  yBottom: number,
+  amp: number,
+  wavelength: number,
+  timePhase: number,
+  width: number,
+  color: string,
+  alphaBottom: number,
+  alphaTop: number,
+) {
+  const k = TWO_PI / wavelength;
+  const span = yBottom - yTop;
+  let xPrev = x0 + amp * Math.sin(k * yBottom + timePhase);
+  let yPrev = yBottom;
+  for (let y = yBottom - 2; y >= yTop - 0.01; y -= 2) {
+    const x = x0 + amp * Math.sin(k * y + timePhase);
+    const u = span > 0 ? (yBottom - y) / span : 0;
+    glyphLine(ctx, xPrev, yPrev, x, y, width, color, alphaBottom + (alphaTop - alphaBottom) * u, true);
+    xPrev = x;
+    yPrev = y;
+  }
+}
+
+function drawReactionRing(ctx: CanvasRenderingContext2D, reaction: string, theme: ThemeColors, t: number) {
+  const s = t / 1000;
+  const A = (start: number, span: number, color: string, alpha = 1, width = 10, radius = 98) =>
+    fxArc(ctx, radius, start, span, width, color, alpha);
+
+  switch (reaction) {
+    case 'heating_nozzle': {
+      A(0, 360, theme.warning, 18 / 255, 24);
+      const base = s * 60;
+      const alphas = [235 / 255, 180 / 255, 125 / 255];
+      for (let i = 0; i < 3; i++) {
+        const center = base + i * 120;
+        const span = 44 + 10 * Math.sin(TWO_PI * (s / 1.2 - i * 0.12));
+        A(center - span / 2, span, theme.warning, alphas[i]);
+      }
+      break;
+    }
+    case 'heating_bed': {
+      const theta = 55 + 25 * Math.sin((TWO_PI * s) / 2);
+      A(90 - theta, theta * 2, theme.warning, 20 / 255, 24);
+      A(90 - theta, theta * 2, theme.warning, 235 / 255);
+      const theta2 = theta * 0.62;
+      A(90 - theta2, theta2 * 2, theme.warning, 165 / 255, 3, 84);
+      break;
+    }
+    case 'homing': {
+      const headEnd = s * (360 / 1.2);
+      A(headEnd - 84, 46, theme.accent2, 105 / 255);
+      A(headEnd - 38, 38, theme.accent, 1);
+      break;
+    }
+    case 'bed_leveling': {
+      const phase = ((s / 1.9) % 1 + 1) % 1;
+      for (let j = 0; j < 8; j++) {
+        const a = (-90 + j * 45) * DEG;
+        const w = 0.5 + 0.5 * Math.cos(TWO_PI * (phase - j / 8));
+        const hi = w * w * w;
+        glyphDot(
+          ctx,
+          CX + Math.cos(a) * 98,
+          CY + Math.sin(a) * 98,
+          4,
+          hi > 0.55 ? theme.accent2 : theme.accent,
+          (55 + 200 * hi) / 255,
+        );
+      }
+      break;
+    }
+    case 'nozzle_cleaning': {
+      const center = 270 + 75 * Math.sin((TWO_PI * s) / 1.7);
+      A(center - 48, 96, theme.accent2, 85 / 255);
+      A(center - 28, 56, theme.accent, 22 / 255, 24);
+      A(center - 28, 56, theme.accent, 1);
+      break;
+    }
+    case 'calibrating': {
+      A(-s * 112.5, 90, theme.accent2, 130 / 255, 3, 84);
+      A(s * 150, 74, theme.accent, 240 / 255);
+      A(-s * 225 - 19, 38, theme.accent2, 205 / 255);
+      break;
+    }
+    case 'filament_change': {
+      const base = s * 90;
+      const sw = 0.5 + 0.5 * Math.sin((TWO_PI * s) / 1.8);
+      A(base, 45 + 35 * sw, theme.accent, 245 / 255);
+      A(base + 180, 45 + 35 * (1 - sw), theme.accent2, 225 / 255);
+      break;
+    }
+    case 'filament_load':
+    case 'filament_unload': {
+      const load = reaction === 'filament_load';
+      const col = load ? theme.accent : theme.accent2;
+      const b = (load ? 1 : -1) * s * 160;
+      const trailStart = load ? b - 16 : b + 28;
+      A(trailStart, 16, col, 85 / 255);
+      A(trailStart + 180, 16, col, 85 / 255);
+      A(b, 28, col, 245 / 255);
+      A(b + 180, 28, col, 245 / 255);
+      break;
+    }
+    case 'cooling_chamber': {
+      A(0, 360, theme.accent2, 14 / 255, 24);
+      const base = s * 112.5;
+      for (let i = 0; i < 4; i++) A(base + i * 90 - 27, 54, theme.accent2, 215 / 255);
+      A(-s * 90, 100, theme.accent2, 120 / 255, 3, 84);
+      break;
+    }
+    case 'prepare':
+    default: {
+      const start = s * (360 / 1.4);
+      A(start, 64, theme.accent, 24 / 255, 24);
+      A(start, 64, theme.accent, 1);
+      break;
+    }
+  }
+}
+
+function drawReactionGlyph(ctx: CanvasRenderingContext2D, reaction: string, theme: ThemeColors, t: number) {
+  const s = t / 1000;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(40, 146, 160, 24);
+  ctx.clip();
+
+  if (reaction === 'prepare') {
+    const xs = [106, 120, 134];
+    for (let i = 0; i < 3; i++) {
+      const ph = 0.5 + 0.5 * Math.sin(TWO_PI * (s * 1.4 - i * 0.18));
+      glyphDot(ctx, xs[i], 158, 3, theme.accent, (55 + 200 * ph) / 255);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (reaction === 'heating_nozzle') {
+    glyphLine(ctx, 101, 151, 101, 162, 7, theme.muted, 70 / 255);
+    glyphDot(ctx, 101, 162.5, 5.8, theme.muted, 70 / 255);
+    const fill = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(TWO_PI * (s / 2 - 0.25)));
+    const topY = 161.5 - 11 * fill;
+    glyphLine(ctx, 101, topY, 101, 162, 3.4, theme.warning, 1);
+    glyphDot(ctx, 101, 162.5, 3.6, theme.warning, 1);
+    glyphDot(ctx, 101, topY, 2, theme.warning, 1);
+    for (let i = 0; i < 3; i++) {
+      glyphWave(ctx, 121 + i * 10, 149, 165, 2, 11, s * 5 + i * 0.9, 2, theme.warning, 215 / 255, 70 / 255);
+    }
+  } else if (reaction === 'heating_bed') {
+    glyphLine(ctx, 92, 164, 148, 164, 3, theme.warning, 1);
+    glyphLine(ctx, 100, 164, 100, 168, 2, theme.warning, 140 / 255);
+    glyphLine(ctx, 140, 164, 140, 168, 2, theme.warning, 140 / 255);
+    for (let i = 0; i < 3; i++) {
+      glyphWave(ctx, 106 + i * 14, 148, 161, 2, 11, s * 4.5 + i * 0.8, 2, theme.warning, 215 / 255, 65 / 255);
+    }
+  } else if (reaction === 'homing') {
+    glyphLine(ctx, 94, 158, 146, 158, 2, theme.muted, 75 / 255);
+    glyphLine(ctx, 120, 147, 120, 169, 2, theme.muted, 75 / 255);
+    glyphDot(ctx, 94, 158, 1.5, theme.muted, 120 / 255);
+    glyphDot(ctx, 146, 158, 1.5, theme.muted, 120 / 255);
+    glyphDot(ctx, 120, 147, 1.5, theme.muted, 120 / 255);
+    glyphDot(ctx, 120, 169, 1.5, theme.muted, 120 / 255);
+    const pulse = 0.5 + 0.5 * Math.sin((TWO_PI * s) / 0.8);
+    glyphArc(ctx, 120, 158, 6, 0, 360, 2, theme.accent2, (80 + 110 * pulse) / 255);
+    const u = ((s / 1.8) % 1 + 1) % 1;
+    const k = u > 0.72 ? 1 : smooth01(u / 0.72);
+    glyphDot(ctx, 102 + 18 * k, 158, 3, theme.accent, 1);
+    glyphDot(ctx, 120, 168 - 10 * k, 3, theme.accent2, 1);
+  } else if (reaction === 'bed_leveling') {
+    const xs = [106, 120, 134];
+    const ys = [151.5, 158, 164.5];
+    const phase = ((s / 1.8) % 1 + 1) % 1;
+    let k = 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++, k++) {
+        const w = 0.5 + 0.5 * Math.cos(TWO_PI * (phase - k / 9));
+        const hi = w * w * w;
+        glyphDot(ctx, xs[c], ys[r], 2 + hi, hi > 0.55 ? theme.accent2 : theme.accent, (45 + 210 * hi) / 255);
+      }
+    }
+  } else if (reaction === 'nozzle_cleaning') {
+    glyphLine(ctx, 93, 165, 147, 165, 2, theme.muted, 80 / 255);
+    const ph = (TWO_PI * s) / 1.7;
+    const x = 120 + 22 * Math.sin(ph);
+    const dir = Math.cos(ph);
+    glyphLine(ctx, x, 149, x, 165, 4, theme.accent, 1);
+    glyphDot(ctx, x, 165, 2.2, theme.accent, 1);
+    glyphDot(ctx, x - dir * 6, 154, 1.4, theme.accent2, 140 / 255);
+    glyphDot(ctx, x - dir * 11, 159, 1.1, theme.accent2, 80 / 255);
+  } else if (reaction === 'calibrating') {
+    const cx = 120;
+    const cy = 161;
+    glyphArc(ctx, cx, cy, 13, 180, 180, 2, theme.muted, 85 / 255);
+    const needle = 270 + 65 * Math.sin((TWO_PI * s) / 1.4);
+    glyphArc(ctx, cx, cy, 13, 180, needle - 180, 3, theme.accent, 230 / 255);
+    glyphLine(ctx, cx, cy, cx + Math.cos(needle * DEG) * 11, cy + Math.sin(needle * DEG) * 11, 2, theme.accent, 1);
+    glyphDot(ctx, cx, cy, 2.8, theme.accent2, 1);
+  } else if (reaction === 'filament_change') {
+    const cx = 120;
+    const cy = 158;
+    const r = 8.6;
+    const base = s * 70;
+    for (let i = 0; i < 2; i++) {
+      const start = base + i * 180;
+      const end = start + 100;
+      const col = i === 0 ? theme.accent : theme.accent2;
+      glyphArc(ctx, cx, cy, r, start, 100, 2, col, 240 / 255);
+      const aEnd = end * DEG;
+      const aTip = (end + 26) * DEG;
+      glyphTri(
+        ctx,
+        cx + Math.cos(aTip) * r,
+        cy + Math.sin(aTip) * r,
+        cx + Math.cos(aEnd) * (r - 3),
+        cy + Math.sin(aEnd) * (r - 3),
+        cx + Math.cos(aEnd) * (r + 3),
+        cy + Math.sin(aEnd) * (r + 3),
+        col,
+        250 / 255,
+      );
+    }
+  } else if (reaction === 'filament_load' || reaction === 'filament_unload') {
+    const load = reaction === 'filament_load';
+    const col = load ? theme.accent : theme.accent2;
+    glyphLine(ctx, 120, 151, 120, 165, 1, theme.muted, 55 / 255);
+    const phase = (s * 20) % 21;
+    for (let k = 0; k < 3; k++) {
+      if (load) {
+        const y0 = 147 + (((phase + k * 7) % 21) + 21) % 21;
+        if (y0 <= 160) glyphLine(ctx, 120, y0, 120, y0 + 4, 4, col, 250 / 255);
+      } else {
+        const y0 = 152 + (((-phase + k * 7 + 42) % 21) + 21) % 21;
+        if (y0 >= 152 && y0 <= 165) glyphLine(ctx, 120, y0, 120, y0 + 4, 4, col, 250 / 255);
+      }
+    }
+    if (load) glyphTri(ctx, 120, 168.5, 115, 163, 125, 163, col, 1);
+    else glyphTri(ctx, 120, 147.5, 115, 153, 125, 153, col, 1);
+  } else if (reaction === 'cooling_chamber') {
+    const cx = 120;
+    const cy = 158;
+    const base = s * 240;
+    for (let i = 0; i < 3; i++) {
+      const rad = (base + i * 120) * DEG;
+      glyphLine(ctx, cx + Math.cos(rad) * 3, cy + Math.sin(rad) * 3, cx + Math.cos(rad) * 10, cy + Math.sin(rad) * 10, 3, theme.accent2, 235 / 255);
+    }
+    glyphDot(ctx, cx, cy, 2.6, theme.accent, 1);
+  }
+  ctx.restore();
+}
+
 function drawOrbit(ctx: CanvasRenderingContext2D, t: number, theme: ThemeColors) {
   const base = -Math.PI / 2 + (t / 2400) * Math.PI * 2;
   const dots = [
@@ -256,7 +622,7 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
   if (m.state === 'printing') drawOrbit(ctx, t, theme);
   if (finished) {
     // gentle breathing glow around the completed ring
-    const a = 0.16 + 0.08 * Math.sin(t / 650);
+    const a = (40 + 16 * (0.5 + 0.5 * Math.sin(t / 650))) / 255;
     ctx.save();
     ctx.beginPath();
     ctx.arc(CX, CY, 98, 0, Math.PI * 2);
@@ -264,6 +630,36 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
     ctx.strokeStyle = rgba(ringColor, a);
     ctx.stroke();
     ctx.restore();
+    // slow celebratory sparkles around the ring
+    for (let i = 0; i < 3; i++) {
+      const base = -Math.PI / 2 + (t / 7000) * 2 * Math.PI + (i === 0 ? 0 : i === 1 ? -0.15 : -0.3);
+      const size = i === 0 ? 6 : i === 1 ? 4 : 3;
+      const r = 110.5 + size / 2;
+      const x = CX + Math.cos(base) * r;
+      const y = CY + Math.sin(base) * r;
+      const tw = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t / 600 + i * 1.7));
+      const baseAlpha = i === 0 ? 1 : i === 1 ? 150 / 255 : 85 / 255;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(ringColor, baseAlpha * tw);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  if (paused) {
+    const pulse = 0.5 + 0.5 * Math.sin(t / 700);
+    const a = (24 + 30 * pulse) / 255;
+    const p = Math.max(0, Math.min(100, m.progress));
+    if (p > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CX, CY, 98, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (p / 100));
+      ctx.lineWidth = 24;
+      ctx.strokeStyle = rgba(ringColor, a);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // Header: job name + "Plate N" below it, alternating every 5 s with a Knomi
@@ -276,7 +672,8 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
     if (m.plate) drawText(ctx, m.plate, CX, 70, { size: 10, color: theme.accent, maxWidth: 136 });
   }
   const pulse = 0.7 + 0.3 * Math.sin(t / 380);
-  drawStatusRow(ctx, m.status, ringColor, 84, m.state === 'printing' ? pulse : finished ? 0.8 + 0.2 * Math.sin(t / 650) : 1);
+  const statusPulse = m.state === 'printing' ? pulse : paused ? 0.75 + 0.25 * Math.sin(t / 700) : finished ? 0.8 + 0.2 * Math.sin(t / 650) : 1;
+  drawStatusRow(ctx, m.status, ringColor, 84, statusPulse);
   drawValue(ctx, String(m.progress), CX, 116, 44, finished ? theme.success : theme.text, 18);
   drawText(ctx, m.eta, CX, 148, { size: 12.5, color: finished ? theme.success : theme.text, maxWidth: 160 });
   drawText(ctx, m.layer, CX, 164, { size: 10, color: theme.muted, maxWidth: 150 });
@@ -295,11 +692,12 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
 
 function drawPrepare(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeColors, t: number) {
   drawTrack(ctx, 98, 10, theme.track);
-  drawSweep(ctx, 98, 10, theme.accent, t);
+  drawReactionRing(ctx, m.reaction, theme, t);
   if (m.showJob && m.job) drawText(ctx, m.job, CX, 63, { size: 10, color: theme.muted, maxWidth: 150 });
   drawStatusRow(ctx, m.status, theme.accent, 84, 0.7 + 0.3 * Math.sin(t / 380));
   drawText(ctx, m.title, CX, 115, { size: 16, color: theme.text, maxWidth: 162 });
   drawText(ctx, m.subtitle, CX, 136, { size: 10.5, color: theme.muted, maxWidth: 160 });
+  drawReactionGlyph(ctx, m.reaction, theme, t);
   if (m.showTemps) {
     drawTempRow(
       ctx,
@@ -315,19 +713,30 @@ function drawPrepare(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: Theme
 
 function drawError(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: ThemeColors, t: number) {
   drawTrack(ctx, 98, 10, theme.track);
-  const a = 0.55 + 0.3 * Math.sin(t / 360);
+  // Double-beat "heartbeat" warning pulse (mirrors the firmware error view).
+  const phase = ((t / 1600) % 1 + 1) % 1;
+  const d1 = (phase - 0.12) / 0.055;
+  const d2 = (phase - 0.3) / 0.07;
+  const beat = Math.min(1, Math.exp(-d1 * d1) + 0.65 * Math.exp(-d2 * d2));
+  const glowA = (4 + 24 * beat) / 255;
+  const ringA = (95 + 160 * beat) / 255;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(CX, CY, 98, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2);
+  ctx.arc(CX, CY, 98, 0, Math.PI * 2);
+  ctx.lineWidth = 24;
+  ctx.strokeStyle = rgba(theme.danger, glowA);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(CX, CY, 98, 0, Math.PI * 2);
   ctx.lineWidth = 5;
-  ctx.strokeStyle = rgba(theme.danger, a);
-  ctx.shadowColor = rgba(theme.danger, 0.7);
-  ctx.shadowBlur = 14;
+  ctx.strokeStyle = rgba(theme.danger, ringA);
+  ctx.shadowColor = rgba(theme.danger, 0.7 * beat);
+  ctx.shadowBlur = 14 * beat;
   ctx.stroke();
   ctx.restore();
 
   if (m.showJob && m.job) drawText(ctx, m.job, CX, 63, { size: 10, color: theme.muted, maxWidth: 150 });
-  drawStatusRow(ctx, m.status, theme.danger, 84, a);
+  drawStatusRow(ctx, m.status, theme.danger, 84, ringA);
   // Heading + wrapped error message (German HMS text, up to 3 lines) - mirrors
   // the firmware's error view layout.
   drawText(ctx, m.title, CX, 110, { size: 14, color: theme.text, maxWidth: 178 });

@@ -143,7 +143,7 @@ export function demoPrinterFor(slot: string, base?: Partial<PrinterLive>): Print
   const p: PrinterLive = { ...baseDemo, ...base };
 
   const stage: Record<string, { stgCur: number; nozzle: number; nozzleTarget: number; bed: number; bedTarget: number }> = {
-    prepare: { stgCur: 0, nozzle: 150, nozzleTarget: 220, bed: 45, bedTarget: 60 },
+    prepare: { stgCur: 0, nozzle: 219.6, nozzleTarget: 220, bed: 59.8, bedTarget: 60 },
     heating_nozzle: { stgCur: 7, nozzle: 184.2, nozzleTarget: 220, bed: 58.5, bedTarget: 60 },
     heating_bed: { stgCur: 2, nozzle: 92, nozzleTarget: 220, bed: 41.3, bedTarget: 60 },
     homing: { stgCur: 13, nozzle: 219.8, nozzleTarget: 220, bed: 59.9, bedTarget: 60 },
