@@ -227,12 +227,12 @@ Ohne angeschlossenes Knomi (z. B. beim lokalen Entwickeln oder auf einem gehoste
 
 ### Reaktionsplätze
 
-Welcher Platz erscheint, leitet die Firmware aus `gcode_state` und `stg_cur` ab:
+Welcher Platz erscheint, leitet die Firmware aus `gcode_state` und `stg_cur` ab. Neuere Drucker (z. B. P2S) lassen `gcode_state` während der gesamten Vorbereitung auf `RUNNING`; deshalb werden die Statusstufen sowohl bei `PREPARE` als auch bei `RUNNING` ausgewertet. `PAUSE`, `FINISH` und `FAILED` haben Vorrang. Solange Düse oder Bett mehr als 5 °C unter ihrem Zielwert liegen, haben die Heiz-Reaktionen Vorrang vor anderen Vorbereitungsstufen (z. B. Kalibrierung).
 
 | Reaktionsplatz | Auslöser |
 | --- | --- |
 | Bereit | `gcode_state = IDLE` (ohne HMS-Meldungen) |
-| Vorbereitung | `gcode_state = PREPARE`, kein spezieller Schritt erkannt |
+| Vorbereitung | `gcode_state = PREPARE` (oder `RUNNING` vor dem ersten Layer), kein spezieller Schritt erkannt |
 | Düse heizen | `stg_cur` 7, 15 (oder Düsenziel > Ist + 3 °C) |
 | Druckbett heizen | `stg_cur` 2, 49, 54 (oder Bettziel > Ist + 3 °C) |
 | Referenzieren | `stg_cur` 13, 59 |
@@ -243,10 +243,10 @@ Welcher Platz erscheint, leitet die Firmware aus `gcode_state` und `stg_cur` ab:
 | Filament entladen | `stg_cur` 22 |
 | Filament laden | `stg_cur` 24 |
 | Kammer kühlen | `stg_cur` 29, 50 |
-| Druckt | `gcode_state = RUNNING` |
+| Druckt | `gcode_state = RUNNING`, kein spezieller `stg_cur`-Schritt aktiv (z. B. `0`/`255`) |
 | Pausiert | `gcode_state = PAUSE` |
 | Fertig | `gcode_state = FINISH` (bleibt 30 Minuten sichtbar) |
-| Fehlgeschlagen | `gcode_state = FAILED` oder HMS-Meldungen im Bereitschaftszustand |
+| Fehlgeschlagen | `gcode_state = FAILED`, HMS-/Druckfehler im Pausenzustand (z. B. Druckplatte nicht erkannt), Fehler-Pausenstatus (`stg_cur` 6, 17, 20, 21, 23, 26–28, 32–35) oder HMS-Meldungen im Bereitschaftszustand |
 
 Jeder Reaktionsplatz hat eine eigene, zur Drucker-Aktion passende Vektor-Animation, die auch die Web-Vorschau spiegelt: Düse heizen (Thermometer mit aufsteigenden Hitzewellen), Bett heizen (beheizte Platte mit Wärmewellen), Referenzieren (Achsenkreuz mit einfahrenden Positionspunkten), Nivellieren (wandernde Probepunkte am Ring und 3×3-Mesh), Düse reinigen (hin- und herfahrender Wischer), Kalibrierung (Zeigerinstrument), Filamentwechsel (rotierende Tauschpfeile), Filament laden/entladen (gerichtete Filamentstriche mit Pfeil), Kammer kühlen (rotierender Lüfter), Druckt (umlaufende Punkte am Fortschrittsring), Pausiert (atmender Warnring), Fertig (Glühen mit Funken) und Fehlgeschlagen (pulsierender Herzschlag-Ring).
 

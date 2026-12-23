@@ -101,66 +101,135 @@ bool screenIsReactionState(const ScreenModel &m) {
          strcmp(m.state, "paused") == 0 || strcmp(m.state, "finished") == 0 || strcmp(m.state, "error") == 0;
 }
 
+/** Maps a Bambu print stage code to a reaction slot, or nullptr if the stage
+ *  is not a dedicated preparation/action step (e.g. 0 = printing). */
+static const char *stageReactionId(int stgCur) {
+  switch (stgCur) {
+    case 2:
+    case 49:
+    case 54:
+      return "heating_bed";
+    case 7:
+    case 15:
+      return "heating_nozzle";
+    case 13:
+    case 59:
+      return "homing";
+    case 1:
+    case 40:
+    case 47:
+    case 48:
+      return "bed_leveling";
+    case 14:
+      return "nozzle_cleaning";
+    case 3:
+    case 8:
+    case 12:
+    case 18:
+    case 19:
+    case 25:
+    case 36:
+    case 37:
+    case 38:
+    case 39:
+    case 43:
+    case 46:
+    case 51:
+    case 53:
+    case 56:
+    case 57:
+    case 58:
+    case 60:
+    case 61:
+      return "calibrating";
+    case 9:
+    case 73:
+    case 74:
+    case 75:
+      return "bed_leveling";
+    case 64:
+      return "heating_nozzle";
+    case 69:
+      return "cooling_chamber";
+    case 77:
+      return "filament_change";
+    case 11:
+    case 52:
+    case 55:
+    case 70:
+    case 76:
+      return "prepare";
+    case 4:
+      return "filament_change";
+    case 22:
+      return "filament_unload";
+    case 24:
+      return "filament_load";
+    case 29:
+    case 50:
+      return "cooling_chamber";
+    default:
+      return nullptr;
+  }
+}
+
+/** Pause stage codes that represent an error/blocking condition rather than a
+ *  normal user pause. They should surface the error reaction instead of
+ *  "paused". */
+static bool stageIsErrorPause(int stgCur) {
+  switch (stgCur) {
+    case 6:   // paused_filament_runout
+    case 17:  // paused_front_cover_falling
+    case 20:  // paused_nozzle_temperature_malfunction
+    case 21:  // paused_heat_bed_temperature_malfunction
+    case 23:  // paused_skipped_step
+    case 26:  // paused_ams_lost
+    case 27:  // paused_low_fan_speed_heat_break
+    case 28:  // paused_chamber_temperature_control_error
+    case 32:  // paused_nozzle_filament_covered_detected
+    case 33:  // paused_cutter_error
+    case 34:  // paused_first_layer_error
+    case 35:  // paused_nozzle_clog
+      return true;
+    default:
+      return false;
+  }
+}
+
 const char *resolveReactionId(const PrinterStatus &p, uint32_t nowMs) {
-  if (strcmp(p.state, "RUNNING") == 0) return "printing";
-  if (strcmp(p.state, "PAUSE") == 0) return "paused";
+  const bool running = strcmp(p.state, "RUNNING") == 0;
+  const bool prepare = strcmp(p.state, "PREPARE") == 0;
+  // FINISH/FAILED always win over a stage code; some printers keep the last
+  // preparation stage around while finishing/failing.
   if (strcmp(p.state, "FINISH") == 0) {
     // Keep the "finished" reaction visible for 30 minutes, then fall back to idle (stock behaviour).
     if (p.finishSinceMs > 0 && nowMs > p.finishSinceMs && (nowMs - p.finishSinceMs) > 30UL * 60UL * 1000UL) return "idle";
     return "finished";
   }
   if (strcmp(p.state, "FAILED") == 0) return "failed";
-  if (strcmp(p.state, "PREPARE") == 0) {
-    switch (p.stgCur) {
-      case 2:
-      case 49:
-      case 54:
-        return "heating_bed";
-      case 7:
-      case 15:
-        return "heating_nozzle";
-      case 13:
-      case 59:
-        return "homing";
-      case 1:
-      case 40:
-      case 47:
-      case 48:
-        return "bed_leveling";
-      case 14:
-        return "nozzle_cleaning";
-      case 3:
-      case 8:
-      case 12:
-      case 18:
-      case 19:
-      case 25:
-      case 36:
-      case 37:
-      case 38:
-      case 39:
-      case 43:
-      case 46:
-      case 56:
-      case 57:
-      case 58:
-      case 60:
-      case 61:
-        return "calibrating";
-      case 4:
-        return "filament_change";
-      case 22:
-        return "filament_unload";
-      case 24:
-        return "filament_load";
-      case 29:
-      case 50:
-        return "cooling_chamber";
-      default:
-        if (p.nozzleTarget > p.nozzle + 3.0f) return "heating_nozzle";
-        if (p.bedTarget > p.bed + 3.0f) return "heating_bed";
-        return "prepare";
+  if (strcmp(p.state, "PAUSE") == 0) {
+    // A pause caused by an active HMS/print error (e.g. build plate marker not
+    // detected) is shown as an error, not as a regular user pause.
+    if (p.hmsCount > 0 || p.printError != 0 || stageIsErrorPause(p.stgCur)) return "failed";
+    return "paused";
+  }
+  if (running || prepare) {
+    // Newer printers (e.g. P2S) keep gcode_state = RUNNING during the whole
+    // preparation sequence and only vary stg_cur. Honor dedicated stage codes
+    // in both states so heating/homing/leveling/cleaning/etc. are shown.
+    // Active heating always wins over non-heating prep stages: printers often
+    // report a calibration/generic stage while the nozzle or bed is still far
+    // below its target temperature. Explicit heating stage codes stay as-is.
+    const char *stage = stageReactionId(p.stgCur);
+    const bool heatingStage = stage && (strcmp(stage, "heating_nozzle") == 0 || strcmp(stage, "heating_bed") == 0);
+    if (!heatingStage) {
+      if (p.nozzleTarget > 0.0f && p.nozzleTarget > p.nozzle + 5.0f) return "heating_nozzle";
+      if (p.bedTarget > 0.0f && p.bedTarget > p.bed + 5.0f) return "heating_bed";
     }
+    const bool prePrint = p.progress <= 0 && p.layerCur <= 0;
+    if (stage && (strcmp(stage, "prepare") != 0 || prepare || prePrint)) return stage;
+    if (running) return "printing";
+    return "prepare";
   }
   if (p.hmsCount > 0) return "failed";
   return "idle";

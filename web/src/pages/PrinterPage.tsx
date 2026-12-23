@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { KeyRound, Radar, Router, Save, Search, ShieldCheck } from 'lucide-react';
 import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, MetaRow, TextField } from '../components/ui';
-import { relativeAge, stateLabelDe } from '../lib/format';
+import { reactionLabelDe, relativeAge, stateLabelDe } from '../lib/format';
+import { resolveReaction } from '../lib/screen';
 import { useKnomi } from '../lib/store';
 import type { DiscoveredPrinter } from '../lib/types';
 
@@ -121,7 +122,7 @@ export function PrinterPage() {
             <div className="meta-grid">
               <MetaRow label="Host" value={p.host} mono />
               <MetaRow label="Seriennummer" value={p.serial} mono />
-              <MetaRow label="Zustand" value={p.link === 'connected' ? stateLabelDe(p.state) : '–'} />
+              <MetaRow label="Zustand" value={p.link === 'connected' ? reactionLabelDe(resolveReaction(p), stateLabelDe(p.state)) : '-'} />
               <MetaRow label="Letzte Aktualisierung" value={p.link === 'connected' ? relativeAge(p.updatedAgoSec) : '–'} />
               <MetaRow label="Empfangene Nachrichten" value={String(p.msgCount)} />
               <MetaRow label="Zugangscode" value={cfg.accessCodeSet ? 'Gespeichert' : 'Nicht gesetzt'} />

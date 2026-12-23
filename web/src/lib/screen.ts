@@ -6,63 +6,87 @@ import type { DisplayConfig, LinkError, NetworkInfo, PrinterLive, ReactionOverri
 
 export type OverrideMap = Partial<Record<ReactionId, ReactionOverride>>;
 
-/** Mirrors resolveReaction() in firmware/src/core/screen_model.cpp */
+/** Mirrors resolveReactionId() in firmware/src/core/screen_model.cpp */
+const STAGE_REACTIONS: Record<number, ReactionId> = {
+  2: 'heating_bed',
+  49: 'heating_bed',
+  54: 'heating_bed',
+  7: 'heating_nozzle',
+  15: 'heating_nozzle',
+  13: 'homing',
+  59: 'homing',
+  1: 'bed_leveling',
+  40: 'bed_leveling',
+  47: 'bed_leveling',
+  48: 'bed_leveling',
+  14: 'nozzle_cleaning',
+  3: 'calibrating',
+  8: 'calibrating',
+  12: 'calibrating',
+  18: 'calibrating',
+  19: 'calibrating',
+  25: 'calibrating',
+  36: 'calibrating',
+  37: 'calibrating',
+  38: 'calibrating',
+  39: 'calibrating',
+  43: 'calibrating',
+  46: 'calibrating',
+  51: 'calibrating',
+  53: 'calibrating',
+  56: 'calibrating',
+  57: 'calibrating',
+  58: 'calibrating',
+  60: 'calibrating',
+  61: 'calibrating',
+  9: 'bed_leveling',
+  73: 'bed_leveling',
+  74: 'bed_leveling',
+  75: 'bed_leveling',
+  64: 'heating_nozzle',
+  69: 'cooling_chamber',
+  77: 'filament_change',
+  11: 'prepare',
+  52: 'prepare',
+  55: 'prepare',
+  70: 'prepare',
+  76: 'prepare',
+  4: 'filament_change',
+  22: 'filament_unload',
+  24: 'filament_load',
+  29: 'cooling_chamber',
+  50: 'cooling_chamber',
+};
+
+/** Pause stage codes that represent an error/blocking condition, not a normal user pause. */
+const PAUSE_ERROR_STAGES = new Set<number>([6, 17, 20, 21, 23, 26, 27, 28, 32, 33, 34, 35]);
+
 export function resolveReaction(p: PrinterLive): ReactionId {
-  if (p.state === 'RUNNING') return 'printing';
-  if (p.state === 'PAUSE') return 'paused';
   if (p.state === 'FINISH') return 'finished';
   if (p.state === 'FAILED') return 'failed';
-  if (p.state === 'PREPARE') {
-    switch (p.stgCur) {
-      case 2:
-      case 49:
-      case 54:
-        return 'heating_bed';
-      case 7:
-      case 15:
-        return 'heating_nozzle';
-      case 13:
-      case 59:
-        return 'homing';
-      case 1:
-      case 40:
-      case 47:
-      case 48:
-        return 'bed_leveling';
-      case 14:
-        return 'nozzle_cleaning';
-      case 3:
-      case 8:
-      case 12:
-      case 18:
-      case 19:
-      case 25:
-      case 36:
-      case 37:
-      case 38:
-      case 39:
-      case 43:
-      case 46:
-      case 56:
-      case 57:
-      case 58:
-      case 60:
-      case 61:
-        return 'calibrating';
-      case 4:
-        return 'filament_change';
-      case 22:
-        return 'filament_unload';
-      case 24:
-        return 'filament_load';
-      case 29:
-      case 50:
-        return 'cooling_chamber';
-      default:
-        if (p.nozzleTarget > p.nozzle + 3) return 'heating_nozzle';
-        if (p.bedTarget > p.bed + 3) return 'heating_bed';
-        return 'prepare';
+  if (p.state === 'PAUSE') {
+    // A pause caused by an active HMS/print error (e.g. build plate marker not
+    // detected) is shown as an error, not as a regular user pause.
+    if (p.hmsCount > 0 || PAUSE_ERROR_STAGES.has(p.stgCur)) return 'failed';
+    return 'paused';
+  }
+  if (p.state === 'RUNNING' || p.state === 'PREPARE') {
+    // Newer printers (e.g. P2S) keep gcode_state = RUNNING during the whole
+    // preparation sequence and only vary stg_cur. Honor dedicated stage codes
+    // in both states so heating/homing/leveling/cleaning/etc. are shown.
+    // Active heating always wins over non-heating prep stages: printers often
+    // report a calibration/generic stage while the nozzle or bed is still far
+    // below its target temperature. Explicit heating stage codes stay as-is.
+    const stage = STAGE_REACTIONS[p.stgCur];
+    const heatingStage = stage === 'heating_nozzle' || stage === 'heating_bed';
+    if (!heatingStage) {
+      if (p.nozzleTarget > 0 && p.nozzleTarget > p.nozzle + 5) return 'heating_nozzle';
+      if (p.bedTarget > 0 && p.bedTarget > p.bed + 5) return 'heating_bed';
     }
+    const prePrint = p.progress <= 0 && p.layerCur <= 0;
+    if (stage && (stage !== 'prepare' || p.state === 'PREPARE' || prePrint)) return stage;
+    if (p.state === 'RUNNING') return 'printing';
+    return 'prepare';
   }
   if (p.hmsCount > 0) return 'failed';
   return 'idle';

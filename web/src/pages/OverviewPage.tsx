@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { ArrowRight, CircleStop, Pause, Play, SlidersHorizontal } from 'lucide-react';
 import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, Modal, ProgressBar, Segmented, Slider } from '../components/ui';
+import { resolveReaction } from '../lib/screen';
 import {
   STAGE_OPTIONS,
   formatDuration,
   formatEta,
   formatTemp,
+  reactionLabelDe,
   relativeAge,
-  stateLabelDe,
-  stateTone,
 } from '../lib/format';
 import { useKnomi } from '../lib/store';
 import { themes } from '../lib/themes';
@@ -43,8 +43,13 @@ export function OverviewPage() {
   if (!s || !p || !d) return <PageLoading />;
 
   const connected = p.link === 'connected';
-  const tone = stateTone(p.state);
-  const badgeTone = tone === 'running' ? 'success' : tone === 'pause' ? 'warning' : tone === 'finish' ? 'accent' : tone === 'failed' ? 'danger' : tone === 'prepare' ? 'accent' : 'neutral';
+  const reaction = connected ? resolveReaction(p) : 'idle';
+  const badgeTone =
+    reaction === 'printing' ? 'success' :
+    reaction === 'paused' ? 'warning' :
+    reaction === 'finished' ? 'accent' :
+    reaction === 'failed' ? 'danger' :
+    reaction === 'idle' ? 'neutral' : 'accent';
   const canPause = connected && p.state === 'RUNNING';
   const canResume = connected && p.state === 'PAUSE';
   const canStop = connected && ['RUNNING', 'PAUSE', 'PREPARE'].includes(p.state);
@@ -152,7 +157,7 @@ export function OverviewPage() {
               </div>
               <div className="hero-status-right">
                 <Badge tone={badgeTone} dot>
-                  {stateLabelDe(p.state)}
+                  {reactionLabelDe(reaction)}
                 </Badge>
               </div>
             </div>

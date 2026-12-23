@@ -81,6 +81,39 @@ describe('reaction resolution', () => {
     const q: PrinterLive = { ...p, nozzle: 220, bed: 30, bedTarget: 60 };
     expect(resolveReaction(q)).toBe('heating_bed');
   });
+
+  it('maps preparation stages while gcode_state is RUNNING (P2S behavior)', () => {
+    const p = demoPrinterFor('printing');
+    expect(resolveReaction({ ...p, stgCur: 14 })).toBe('nozzle_cleaning');
+    expect(resolveReaction({ ...p, stgCur: 1 })).toBe('bed_leveling');
+    expect(resolveReaction({ ...p, stgCur: 2 })).toBe('heating_bed');
+    expect(resolveReaction({ ...p, stgCur: 7 })).toBe('heating_nozzle');
+    expect(resolveReaction({ ...p, stgCur: 4 })).toBe('filament_change');
+    expect(resolveReaction({ ...p, stgCur: 0 })).toBe('printing');
+    // Generic preparation stage is only shown before the first layer.
+    expect(resolveReaction({ ...p, stgCur: 11, progress: 0, layerCur: 0 })).toBe('prepare');
+    expect(resolveReaction({ ...p, stgCur: 11 })).toBe('printing');
+  });
+
+  it('prefers heating over calibration/prep stages while heaters are warming up', () => {
+    const heating = { ...demoPrinterFor('printing'), state: 'RUNNING', stgCur: 8, nozzle: 120, nozzleTarget: 220, bed: 60, bedTarget: 60 };
+    expect(resolveReaction(heating)).toBe('heating_nozzle');
+    expect(resolveReaction({ ...heating, nozzle: 219 })).toBe('calibrating');
+    const bedHeating = { ...heating, stgCur: 1, nozzle: 220, bed: 30, bedTarget: 60 };
+    expect(resolveReaction(bedHeating)).toBe('heating_bed');
+  });
+
+  it('shows errors during PAUSE as failed instead of paused', () => {
+    const paused = demoPrinterFor('paused');
+    expect(resolveReaction(paused)).toBe('paused');
+    // e.g. HMS 0500-4095 "build plate marker not detected" while paused
+    expect(resolveReaction({ ...paused, hmsCount: 1, hmsCode: '0500-4095-0000-0000' })).toBe('failed');
+    // Pause reason stages that indicate a malfunction/error
+    expect(resolveReaction({ ...paused, stgCur: 20 })).toBe('failed');
+    expect(resolveReaction({ ...paused, stgCur: 35 })).toBe('failed');
+    // Regular user pauses stay paused
+    expect(resolveReaction({ ...paused, stgCur: 16 })).toBe('paused');
+  });
 });
 
 describe('screen model', () => {

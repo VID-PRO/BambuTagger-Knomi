@@ -1,3 +1,5 @@
+import { uiSpec } from '../generated/uiSpec';
+
 /** Formatting helpers that deliberately mirror the firmware's C++ formatters. */
 
 export function formatEta(minutes: number): string {
@@ -85,6 +87,13 @@ export function stateLabelDe(state: string): string {
     default:
       return state || 'Unbekannt';
   }
+}
+
+const REACTION_LABELS: Record<string, string> = Object.fromEntries(uiSpec.reactions.map((r) => [r.id, r.de]));
+
+/** German label for a reaction slot (e.g. "heating_nozzle" -> "Düse heizen"). */
+export function reactionLabelDe(reaction: string, fallback?: string): string {
+  return REACTION_LABELS[reaction] ?? fallback ?? reaction;
 }
 
 export function stateTone(state: string): 'idle' | 'running' | 'pause' | 'finish' | 'failed' | 'prepare' | 'unknown' {
