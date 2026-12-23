@@ -202,10 +202,28 @@ bool invalidateThumbnail() {
     RuntimeState &s = stateRaw();
     hadValid = s.thumbValid;
     s.thumbValid = false;
+    s.thumbActive = 0;
     s.thumbKeyHash = 0;
   }
   if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
   return hadValid;
+}
+
+// Full cache reset when a new print starts: hide and delete the persisted
+// preview and drop any in-flight/invalidated download from the previous job.
+void resetThumbCache() {
+  {
+    StateGuard g;
+    RuntimeState &s = stateRaw();
+    s.thumbValid = false;
+    s.thumbActive = 0;
+    s.thumbKeyHash = 0;
+  }
+  if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
+  if (LittleFS.exists("/thumb.tmp")) LittleFS.remove("/thumb.tmp");
+  s_desiredKey = 0;
+  s_lastAttemptHash = 0;
+  s_lastAttemptMs = 0;
 }
 
 void failThumb(uint32_t key) {
@@ -311,6 +329,7 @@ void thumbnailInit() {
   // Drop any preview persisted by an earlier boot: it cannot belong to the
   // current print job and must never be shown as a stale thumbnail.
   if (LittleFS.exists("/thumb.png")) LittleFS.remove("/thumb.png");
+  if (LittleFS.exists("/thumb.tmp")) LittleFS.remove("/thumb.tmp");
   s_png = (uint8_t *)heap_caps_malloc(PNG_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   for (int i = 0; i < 2; i++) {
     s_buf[i] = (uint8_t *)heap_caps_malloc(THUMB_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -336,12 +355,32 @@ void thumbnailInit() {
 }
 
 void thumbnailService(uint32_t now, bool connected, const PrinterConfig &cfg, const PrinterStatus &st) {
-  if (!s_queue || !connected) return;
-  if (strcmp(st.state, "RUNNING") != 0 && strcmp(st.state, "PAUSE") != 0 && strcmp(st.state, "FINISH") != 0) return;
+  if (!s_queue) return;
   const char *pvHost = previewHostFor(cfg);
+  uint32_t baseKey = requestHash(cfg, st);
+  bool active = strcmp(st.state, "RUNNING") == 0 || strcmp(st.state, "PAUSE") == 0;
+  static bool s_wasActive = false;
+  static uint32_t s_lastActiveHash = 0;
+  static uint32_t s_thumbSession = 0;
+  if (active) {
+    if (!s_wasActive || baseKey != s_lastActiveHash) {
+      s_thumbSession++;
+      resetThumbCache();
+      LOG_I("Thumbnail: new print detected (session %u) - cache cleared",
+            (unsigned)s_thumbSession);
+      s_lastActiveHash = baseKey;
+    }
+  } else {
+    s_lastActiveHash = 0;
+  }
+  s_wasActive = active;
+
+  if (!connected) return;
+  if (strcmp(st.state, "RUNNING") != 0 && strcmp(st.state, "PAUSE") != 0 && strcmp(st.state, "FINISH") != 0) return;
   if (!st.job[0] || !pvHost[0] || !cfg.accessCode[0]) return;
 
-  uint32_t key = requestHash(cfg, st);
+  uint32_t key = baseKey ^ (s_thumbSession * 0x9E3779B9u);
+  if (key == 0) key = 1;
   uint32_t haveKey = 0;
   {
     StateGuard g;

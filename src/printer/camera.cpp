@@ -418,28 +418,33 @@ void camTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(500));
       continue;
     }
-    if (!targetStillCurrent()) {
+    uint32_t rev = 0;
+    bool published = false;
+    {
+      // Check the target generation again under the same locks used to
+      // publish, so an in-flight frame of the previous print can never slip
+      // through between the new-print cache reset and the StateGuard update.
+      StateGuard g;
+      xSemaphoreTake(s_mutex, portMAX_DELAY);
+      if (s_target.enabled && s_target.key == tgt.key) {
+        s_jpgLen[writeIdx] = (uint32_t)jpgLen;
+        s_published = writeIdx;
+        s_hasPublished = true;
+        RuntimeState &s = stateRaw();
+        s.camActive = writeIdx;
+        s.camValid = true;
+        rev = ++s.camRev;
+        published = true;
+      }
+      xSemaphoreGive(s_mutex);
+    }
+    if (!published) {
       vTaskDelay(pdMS_TO_TICKS(50));
       continue;
     }
     if (errShown) {
       errShown = false;
       setCamError(false);
-    }
-
-    xSemaphoreTake(s_mutex, portMAX_DELAY);
-    s_jpgLen[writeIdx] = (uint32_t)jpgLen;
-    s_published = writeIdx;
-    s_hasPublished = true;
-    xSemaphoreGive(s_mutex);
-
-    uint32_t rev;
-    {
-      StateGuard g;
-      RuntimeState &s = stateRaw();
-      s.camActive = writeIdx;
-      s.camValid = true;
-      rev = ++s.camRev;
     }
     frames++;
     if (frames <= 3 || (frames % 20) == 1) {
@@ -495,6 +500,7 @@ void cameraService(uint32_t now, bool connected, const PrinterConfig &cfg, const
   mix(plate);
 
   static bool s_wasRunning = false;
+  static bool s_wasConnected = false;
   static uint32_t s_lastJobHash = 0;
   static uint32_t s_camSession = 0;
   bool newSession = false;
@@ -508,31 +514,44 @@ void cameraService(uint32_t now, bool connected, const PrinterConfig &cfg, const
     s_lastJobHash = 0;
   }
   s_wasRunning = running;
-  if (newSession || !connected) {
-    StateGuard g;
-    stateRaw().camValid = false;
-  }
+  bool invalidate = newSession || (!connected && s_wasConnected);
+  s_wasConnected = connected;
 
   uint32_t key = jobHash ^ (s_camSession * 0x9E3779B9u);
   if (key == 0) key = 1;
 
   bool changed = false;
-  xSemaphoreTake(s_mutex, portMAX_DELAY);
-  if (wants) {
-    if (!s_target.enabled || strcmp(s_target.host, pvHost) != 0 ||
-        strcmp(s_target.code, cfg.accessCode) != 0 || s_target.key != key) {
-      strlcpy(s_target.host, pvHost, sizeof(s_target.host));
-      strlcpy(s_target.code, cfg.accessCode, sizeof(s_target.code));
-      s_target.key = key;
-      s_target.enabled = true;
+  {
+    StateGuard g;
+    RuntimeState &s = stateRaw();
+    xSemaphoreTake(s_mutex, portMAX_DELAY);
+    if (invalidate) {
+      // Clear both the visible camera state and the cached JPEG metadata for
+      // the previous print; the display falls back to a valid thumbnail or
+      // shows nothing until a fresh frame of this print has arrived.
+      s.camValid = false;
+      s.camActive = 0;
+      s_hasPublished = false;
+      s_jpgLen[0] = 0;
+      s_jpgLen[1] = 0;
+      s_published = 0;
+    }
+    if (wants) {
+      if (!s_target.enabled || strcmp(s_target.host, pvHost) != 0 ||
+          strcmp(s_target.code, cfg.accessCode) != 0 || s_target.key != key) {
+        strlcpy(s_target.host, pvHost, sizeof(s_target.host));
+        strlcpy(s_target.code, cfg.accessCode, sizeof(s_target.code));
+        s_target.key = key;
+        s_target.enabled = true;
+        changed = true;
+      }
+    } else if (s_target.enabled) {
+      s_target.enabled = false;
+      s_target.key = 0;
       changed = true;
     }
-  } else if (s_target.enabled) {
-    s_target.enabled = false;
-    s_target.key = 0;
-    changed = true;
+    xSemaphoreGive(s_mutex);
   }
-  xSemaphoreGive(s_mutex);
 
   if (changed) {
     if (wants) LOG_I("Camera: enabled for %s (session %u)", pvHost, (unsigned)s_camSession);
