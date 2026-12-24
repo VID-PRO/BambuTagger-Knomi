@@ -155,7 +155,7 @@ void netTask(void *) {
 
     if (printerGen != s_appliedPrinterGen) {
       s_appliedPrinterGen = printerGen;
-      s_bambu.configure(cfg.printer);
+      s_bambu.configure(cfg.printer, cfg.wifi.hostname);
       const BambuLinkInfo &li = s_bambu.link();
       PrinterStatus fresh{};
       StateGuard g;
@@ -169,6 +169,8 @@ void netTask(void *) {
     if (wifiGen != s_appliedWifiGen && (int32_t)(now - applyAt) >= 0) {
       s_appliedWifiGen = wifiGen;
       applyWifiConfig(cfg, now);
+      // Hostname/config changes also change the MQTT client id.
+      s_bambu.configure(cfg.printer, cfg.wifi.hostname);
     }
 
     // ---- station state machine

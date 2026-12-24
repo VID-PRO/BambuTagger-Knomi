@@ -60,7 +60,7 @@ void BambuClient::stop() {
   _link.detail[0] = '\0';
 }
 
-void BambuClient::configure(const PrinterConfig &cfg) {
+void BambuClient::configure(const PrinterConfig &cfg, const char *clientName) {
   stop();
   _cfg = cfg;
   _configured = cfg.host[0] != '\0' && cfg.serial[0] != '\0';
@@ -71,8 +71,8 @@ void BambuClient::configure(const PrinterConfig &cfg) {
 
   snprintf(_subTopic, sizeof(_subTopic), "device/%s/report", cfg.serial);
   snprintf(_pubTopic, sizeof(_pubTopic), "device/%s/request", cfg.serial);
-  uint64_t mac = ESP.getEfuseMac();
-  snprintf(_clientId, sizeof(_clientId), "knomi_%06lX", (unsigned long)(mac & 0xFFFFFF));
+  snprintf(_clientId, sizeof(_clientId), "%s",
+           (clientName && clientName[0] != '\0') ? clientName : "bambutagger-knomi");
 
   if (!_bufferConfigured) {
     // Large pushall frames (X1C with 4 AMS ~26 KB, H2D up to ~50 KB) need a big RX buffer.

@@ -19,8 +19,9 @@ class BambuClient {
  public:
   BambuClient();
 
-  /** Applies new credentials and schedules an immediate reconnect. */
-  void configure(const PrinterConfig &cfg);
+  /** Applies new credentials and schedules an immediate reconnect.
+   *  @param clientName MQTT client id (the device hostname when non-empty). */
+  void configure(const PrinterConfig &cfg, const char *clientName);
   /** Tears the connection down (e.g. WiFi lost). */
   void stop();
 
@@ -49,7 +50,7 @@ class BambuClient {
 
   char _subTopic[56] = "";
   char _pubTopic[64] = "";
-  char _clientId[32] = "";
+  char _clientId[40] = "";
 
   BambuLinkInfo _link{LinkState::Disabled, LinkError::None, ""};
   PrinterStatus _status{};
