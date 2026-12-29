@@ -6,6 +6,18 @@ extern "C" {
 #include "puff/puff.h"
 }
 
+static bool endsWithIgnoreCase(const char *s, const char *suffix) {
+    size_t sl = strlen(s), fl = strlen(suffix);
+    if (sl < fl) return false;
+    return strncasecmp(s + sl - fl, suffix, fl) == 0;
+}
+
+static bool isPreviewImageName(const char *name) {
+    return endsWithIgnoreCase(name, ".png") ||
+           endsWithIgnoreCase(name, ".jpg") ||
+           endsWithIgnoreCase(name, ".jpeg");
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Stream helpers — operate on BambuTlsClient (data channel)
 //
@@ -535,8 +547,13 @@ size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
         bool streaming = (flags & 0x08) && (comp_sz == 0);
 
         // ── Preview candidate: buffer it, keep scanning ──────────────
-        bool is_thumb = (strncmp(fname, "Metadata/thumbnail", 18) == 0);
-        bool is_plate = (strncmp(fname, "Metadata/plate_",  15) == 0);
+        // Only image entries are previews.  The .3mf also contains
+        // Metadata/plate_N.gcode and .json entries; treating those as
+        // candidates picked the gcode (largest entry) and failed to inflate it.
+        bool is_thumb = (strncmp(fname, "Metadata/thumbnail", 18) == 0) &&
+                        isPreviewImageName(fname);
+        bool is_plate = (strncmp(fname, "Metadata/plate_",  15) == 0) &&
+                        isPreviewImageName(fname);
         if (!is_thumb && !is_plate) {
             if (streaming) {
                 // Scan to next PK signature; bytes consumed are data + descriptor
@@ -556,7 +573,8 @@ size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
         if (is_plate && plate_num > 0) {
             char want[24];
             snprintf(want, sizeof(want), "Metadata/plate_%u", plate_num);
-            exact = (strncmp(fname, want, strlen(want)) == 0);
+            size_t wl = strlen(want);
+            exact = (strncmp(fname, want, wl) == 0 && fname[wl] == '.');
         }
 
         if (ncand >= 32) {
@@ -722,19 +740,14 @@ size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
     data->stop();
     delete data;
     _drainCtrl();
-    LOG_I("FTPS: 3mf %s -> %u bytes (%d prev)", path, (unsigned)result, ncand);
+    if (result > 0) LOG_I("FTPS: 3mf %s -> %u bytes (%d prev)", path, (unsigned)result, ncand);
+    else            LOG_W("FTPS: 3mf %s no preview (%d prev)", path, ncand);
     return result;
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
 // _listNames — CWD → PASV → LIST/NLST → TLS data (session resumed) → names
 // ═════════════════════════════════════════════════════════════════════════════
-static bool endsWithIgnoreCase(const char *s, const char *suffix) {
-    size_t sl = strlen(s), fl = strlen(suffix);
-    if (sl < fl) return false;
-    return strncasecmp(s + sl - fl, suffix, fl) == 0;
-}
-
 static const char *listEntryName(const char *line, int pass) {
     // Skip blank lines, "total N" and similarly uninteresting entries.
     while (*line == ' ' || *line == '\t') line++;
