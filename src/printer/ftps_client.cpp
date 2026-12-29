@@ -1,5 +1,7 @@
 #include "ftps_client.h"
 #include "config.h"
+#include "logbuf.h"
+#include <strings.h>
 extern "C" {
 #include "puff/puff.h"
 }
@@ -213,7 +215,16 @@ bool FtpsClient::_parsePasv(const char *reply, char *data_ip, uint16_t &data_por
     int h1, h2, h3, h4, p1, p2;
     if (sscanf(p + 1, "%d,%d,%d,%d,%d,%d", &h1, &h2, &h3, &h4, &p1, &p2) != 6)
         return false;
-    sprintf(data_ip, "%d.%d.%d.%d", h1, h2, h3, h4);
+    if (p1 < 0 || p1 > 255 || p2 < 0 || p2 > 255 ||
+        h1 < 0 || h1 > 255 || h2 < 0 || h2 > 255 ||
+        h3 < 0 || h3 > 255 || h4 < 0 || h4 > 255) return false;
+    // Bambu printers return 227 ... (0,0,0,0,...).  Like standard FTP clients,
+    // ignore an unspecified host and use the control-connection host instead.
+    if (h1 == 0) {
+        snprintf(data_ip, 20, "%s", _ip);
+    } else {
+        snprintf(data_ip, 20, "%d.%d.%d.%d", h1, h2, h3, h4);
+    }
     data_port = (uint16_t)(p1 * 256 + p2);
     return true;
 }
@@ -290,7 +301,7 @@ BambuTlsClient *FtpsClient::_openData(const char *retr_path) {
     bool pre_150 = false;
     {
         uint32_t pt = millis();
-        while (millis() - pt < 200) {
+        while (millis() - pt < 400) {
             if (_ctrl->available()) {
                 char peek[128] = {};
                 s_readLine(*_ctrl, peek, sizeof(peek), 400);
@@ -358,6 +369,7 @@ BambuTlsClient *FtpsClient::_openData(const char *retr_path) {
     }
 
     log_i("FTPS data open → %s", retr_path);
+    LOG_I("FTPS: data open %s", retr_path);
     return data;
 }
 
@@ -384,6 +396,7 @@ size_t FtpsClient::_downloadFile(const char *path, uint8_t *buf, size_t max_byte
     data->stop();
     delete data;
     _drainCtrl();
+    if (total > 0) LOG_I("FTPS: file %s -> %u bytes", path, (unsigned)total);
     return total;
 }
 
@@ -709,7 +722,167 @@ size_t FtpsClient::_extractFromMf(const char *path, uint16_t plate_num,
     data->stop();
     delete data;
     _drainCtrl();
+    LOG_I("FTPS: 3mf %s -> %u bytes (%d prev)", path, (unsigned)result, ncand);
     return result;
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// _listNames — CWD → PASV → LIST/NLST → TLS data (session resumed) → names
+// ═════════════════════════════════════════════════════════════════════════════
+static bool endsWithIgnoreCase(const char *s, const char *suffix) {
+    size_t sl = strlen(s), fl = strlen(suffix);
+    if (sl < fl) return false;
+    return strncasecmp(s + sl - fl, suffix, fl) == 0;
+}
+
+static const char *listEntryName(const char *line, int pass) {
+    // Skip blank lines, "total N" and similarly uninteresting entries.
+    while (*line == ' ' || *line == '\t') line++;
+    if (!*line) return nullptr;
+    if (strncmp(line, "total ", 6) == 0) return nullptr;
+
+    if (pass == 1) return line;  // NLST returns bare names
+
+    // UNIX LIST: perms links owner group size Mon DD HH:MM name
+    // Find the three-letter month token and skip the following day/time field.
+    static const char *months = "JanFebMarAprMayJunJulAugSepOctNovDec";
+    for (const char *p = line; p[0] && p[1] && p[2]; p++) {
+        if ((p == line || p[-1] == ' ') && p[3] == ' ') {
+            bool mon = false;
+            for (int m = 0; m < 12; m++) {
+                if (strncmp(p, months + m * 3, 3) == 0) { mon = true; break; }
+            }
+            if (mon) {
+                const char *q = p + 3;
+                for (int fields = 0; fields < 2; fields++) {  // day, time/year
+                    while (*q == ' ') q++;
+                    while (*q && *q != ' ') q++;
+                }
+                while (*q == ' ') q++;
+                if (*q) return q;
+            }
+        }
+    }
+    // DOS LIST or unknown format: last whitespace-separated token.
+    const char *last = strrchr(line, ' ');
+    if (last && last[1]) return last + 1;
+    return line;
+}
+
+int FtpsClient::_listNames(const char *dir, char names[][96], int maxNames) {
+    if (!_ctrl || !_ensureControl() || maxNames <= 0) return 0;
+    s_pbReset();
+    int found = 0;
+
+    char cwd_cmd[160];
+    snprintf(cwd_cmd, sizeof(cwd_cmd), "CWD %s", dir);
+    if (!_sendCmd(cwd_cmd, 250)) {
+        log_w("FTPS CWD failed for listing: %s", dir);
+        return 0;
+    }
+
+    for (int pass = 0; pass < 2 && found == 0; pass++) {
+        char pasv_reply[128] = {};
+        if (!_sendCmd("PASV", 227, pasv_reply, sizeof(pasv_reply))) return 0;
+        char     data_ip[20] = {};
+        uint16_t data_port   = 0;
+        if (!_parsePasv(pasv_reply, data_ip, data_port)) return 0;
+
+        const char *list_cmd = (pass == 0) ? "LIST\r\n" : "NLST\r\n";
+        _ctrl->print(list_cmd);
+        _ctrl->flush();
+
+        BambuTlsClient *data = new BambuTlsClient();
+        bool conn_ok = data->connect(data_ip, data_port,
+                                     _has_session ? &_session : nullptr,
+                                     TIMEOUT_MS, /*use_psram=*/true);
+        if (!conn_ok) {
+            log_w("FTPS list data connect failed for %s", dir);
+            delete data;
+            _ctrl->print("ABOR\r\n"); _ctrl->flush();
+            _drainCtrl(2000);
+            return 0;
+        }
+
+        char reply[128] = {};
+        uint32_t t = millis();
+        bool started = false;
+        while (millis() - t < 5000) {
+            if (_ctrl->available()) {
+                s_readLine(*_ctrl, reply, sizeof(reply), 1000);
+                int code = atoi(reply);
+                if (reply[3] == ' ' && code > 0) {
+                    if (code == 150 || code == 125) { started = true; break; }
+                    if (code >= 400) {
+                        log_w("FTPS list rejected (%d) for %s", code, dir);
+                        data->stop(); delete data;
+                        _drainCtrl(2000);
+                        return 0;
+                    }
+                }
+            }
+            delay(2);
+        }
+        if (!started) {
+            log_w("FTPS list no 150 for %s", dir);
+            data->stop(); delete data;
+            _ctrl->print("ABOR\r\n"); _ctrl->flush();
+            _drainCtrl(2000);
+            return 0;
+        }
+
+        char line[256];
+        size_t lineLen = 0;
+        uint32_t lastRx = millis();
+        bool gotAny = false;
+        while ((data->connected() || data->available()) &&
+               millis() - lastRx < 5000) {
+            if (!data->available()) { delay(1); continue; }
+            int ch = data->read();
+            if (ch < 0) { if (!data->connected()) break; continue; }
+            gotAny = true;
+            lastRx = millis();
+            if (ch == '\r') continue;
+            if (ch != '\n') {
+                if (lineLen + 1 < sizeof(line)) line[lineLen++] = (char)ch;
+                continue;
+            }
+            line[lineLen] = '\0';
+            lineLen = 0;
+            const char *name = listEntryName(line, pass);
+            if (!name || !*name) continue;
+            if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+            while (*name == '/') name++;
+            if (!*name || strlen(name) >= 96) continue;
+            bool dup = false;
+            for (int i = 0; i < found; i++) {
+                if (strcmp(names[i], name) == 0) { dup = true; break; }
+            }
+            if (dup) continue;
+            if (found < maxNames) {
+                strncpy(names[found], name, 95);
+                names[found][95] = '\0';
+                found++;
+            }
+        }
+        if (lineLen > 0) {
+            line[lineLen] = '\0';
+            const char *name = listEntryName(line, pass);
+            if (name && *name && strcmp(name, ".") != 0 && strcmp(name, "..") != 0 &&
+                strlen(name) < 96 && found < maxNames) {
+                bool dup = false;
+                for (int i = 0; i < found; i++) {
+                    if (strcmp(names[i], name) == 0) { dup = true; break; }
+                }
+                if (!dup) { strncpy(names[found], name, 95); names[found][95] = '\0'; found++; }
+            }
+        }
+        (void)gotAny;
+        data->stop();
+        delete data;
+        _drainCtrl(3000);
+    }
+    return found;
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -815,7 +988,14 @@ size_t FtpsClient::downloadThumbnail(const char *job_name,
           job_name   ? job_name   : "(null)",
           gcode_file ? gcode_file : "(null)",
           plate_num);
-    if (!_ensureControl()) { log_w("FTPS ctrl connect failed"); return 0; }
+    LOG_I("FTPS: job='%s' gcode='%s' plate=%u",
+          job_name ? job_name : "", gcode_file ? gcode_file : "",
+          (unsigned)plate_num);
+    if (!_ensureControl()) {
+        log_w("FTPS ctrl connect failed");
+        LOG_W("FTPS: control connect failed");
+        return 0;
+    }
 
     size_t got = 0;
 
@@ -931,7 +1111,54 @@ size_t FtpsClient::downloadThumbnail(const char *job_name,
         }
     }
 
+    // ── 4. Directory listing fallback ────────────────────────────────────────
+    // Printer cache filenames do not always match the MQTT subtask/job name
+    // (multi-plate projects, renamed files, prints started from another app).
+    // List the cache/root and pick the entry that actually matches this job.
+    if (!got && job_name && job_name[0]) {
+        const char *listDirs[] = { "/cache", "/", nullptr };
+        char names[24][96];
+        for (int d = 0; listDirs[d] && !got; d++) {
+            if (!_ensureControl()) break;
+            int n = _listNames(listDirs[d], names, 24);
+            if (n <= 0) {
+                LOG_W("FTPS: list %s empty", listDirs[d]);
+                continue;
+            }
+            // Log a compact sample so a future failure is diagnosable from the
+            // web log without serial access.
+            char sample[96] = {};
+            for (int i = 0; i < n && i < 3; i++) {
+                if (i && strlen(sample) + 2 < sizeof(sample)) strcat(sample, ",");
+                if (strlen(sample) + strlen(names[i]) + 1 < sizeof(sample))
+                    strcat(sample, names[i]);
+            }
+            LOG_I("FTPS: list %s %d [%.80s]", listDirs[d], n, sample);
+            for (int i = 0; i < n && !got; i++) {
+                const char *name = names[i];
+                // Match against the job name with and without trailing _plate_N.
+                bool match = false;
+                if (job_name[0] && strstr(name, job_name)) match = true;
+                if (!match && job_base[0] && strstr(name, job_base)) match = true;
+                if (!match) continue;
+                bool is3mf = endsWithIgnoreCase(name, ".3mf");
+                bool isImg = endsWithIgnoreCase(name, ".jpg") ||
+                             endsWithIgnoreCase(name, ".jpeg") ||
+                             endsWithIgnoreCase(name, ".png");
+                if (!is3mf && !isImg) continue;
+                char path[160];
+                snprintf(path, sizeof(path), "%s/%s", listDirs[d], name);
+                if (!_ensureControl()) break;
+                if (is3mf) got = _extractFromMf(path, plate_num, out_buf, max_bytes);
+                else       got = _downloadFile(path, out_buf, max_bytes);
+                if (got) LOG_I("FTPS: listed match %s", path);
+            }
+        }
+    }
+
     _disconnect();
     log_i("FTPS thumb result: %u bytes", got);
+    if (got) LOG_I("FTPS: result %u bytes", (unsigned)got);
+    else     LOG_W("FTPS: no preview found for '%s'", job_name ? job_name : "");
     return got;
 }

@@ -78,6 +78,7 @@ private:
     size_t _extractFromMf(const char *path, uint16_t plate_num,
                           uint8_t *out_buf, size_t max_bytes);
     void   _listDir(const char *dir);
+    int    _listNames(const char *dir, char names[][96], int maxNames);
     void   _disconnect();
     void   _freeCtrl();
 };
