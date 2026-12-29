@@ -1000,6 +1000,11 @@ void handleOtaUpload() {
         StateGuard g;
         stateRaw().otaProgress = pct;
       }
+      // Yield once per upload buffer so the idle task on core 0 can feed the
+      // task watchdog during a fast OTA upload.  _parseRequest stays inside
+      // WebServer's byte loop for the whole body and would otherwise starve
+      // IDLE0 on continuous input, resetting the board mid-upload.
+      vTaskDelay(1);
       break;
     }
     case UPLOAD_FILE_END: {
