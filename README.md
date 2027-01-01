@@ -5,8 +5,8 @@
 <h1 align="center">BambuTagger-Knomi</h1>
 
 <p align="center">
-  <strong>Moderne Firmware für das BIGTREETECH Panda Knomi Display</strong><br>
-  Web-Konfiguration · Live-Vorschau im Browser · eigene GIF-Reaktionen für jeden Druckerzustand
+  <strong>Modern firmware for the BIGTREETECH Panda Knomi display</strong><br>
+  Web configuration · Live preview in the browser · Custom GIF reactions for every printer state
 </p>
 
 <p align="center">
@@ -18,13 +18,15 @@
   <a href="https://ko-fi.com/bambutagger"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white"></a>
 </p>
 
+**English** | [Deutsch](README-de.md)
+
 <p align="center">
-  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-Knomi Web-Oberfläche: Übersicht mit Live-Vorschau des runden Displays" width="760"></a><br>
-  <sub><b>Web UI · Übersicht</b> — Live-Vorschau des runden Displays mit Zustands-Chips, Steuerung und Statusleiste.</sub>
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-Knomi web interface: overview with live preview of the round display" width="760"></a><br>
+  <sub><b>Web UI · Overview</b> — Live preview of the round display with state chips, controls and status bar.</sub>
 </p>
 
 > [!NOTE]
-> Kein offizielles Produkt von Bambu Lab oder BIGTREETECH. Die Firmware nutzt ausschließlich die lokalen, nicht-kritischen Statusdaten des Druckers (MQTT im LAN) und benötigt keine Cloud-Anmeldung.
+> Not an official product of Bambu Lab or BIGTREETECH. The firmware uses only the printer's local, non-critical status data (MQTT on the LAN) and requires no cloud login.
 
 ---
 
@@ -33,122 +35,122 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.png" alt="Reaktionsplätze mit runden Mini-Vorschauen" width="380"></a><br>
-      <sub><b>Reaktionen &amp; GIF-Studio</b> — alle 16 Reaktionsplätze und das GIF-Studio</sub>
+      <a href="docs/screenshots/reactions.png"><img src="docs/screenshots/reactions.png" alt="Reaction slots with round mini previews" width="380"></a><br>
+      <sub><b>Reactions &amp; GIF studio</b> — all 16 reaction slots and the GIF studio</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/screenshots/design.png"><img src="docs/screenshots/design.png" alt="Design-Auswahl mit runden Display-Vorschauen" width="380"></a><br>
-      <sub><b>Design &amp; Farbwelten</b> — 6 Designs, Akzentfarbe, Helligkeit und Ruhemodus</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/reaction-studio.png"><img src="docs/screenshots/reaction-studio.png" alt="Reaktions-Studio mit großer Vorschau und GIF-Auswahl" width="380"></a><br>
-      <sub><b>Reaktions-Studio</b> — eigene GIFs hochladen, prüfen und zuweisen</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/screenshots/preview-states.png"><img src="docs/screenshots/preview-states.png" alt="Alle Zustände der Live-Vorschau" width="380"></a><br>
-      <sub><b>Live-Vorschau</b> — jeder Zustand direkt auf dem echten Display testen</sub>
+      <a href="docs/screenshots/design.png"><img src="docs/screenshots/design.png" alt="Design selection with round display previews" width="380"></a><br>
+      <sub><b>Design &amp; color themes</b> — 6 designs, accent color, brightness and sleep mode</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <a href="docs/screenshots/printer.png"><img src="docs/screenshots/printer.png" alt="Drucker-Konfiguration mit Zugangscode, Seriennummer und MQTT" width="380"></a><br>
-      <sub><b>Drucker &amp; MQTT</b> — SSDP-Scan, Zugangscode, Vorschau-IP und MQTT</sub>
+      <a href="docs/screenshots/reaction-studio.png"><img src="docs/screenshots/reaction-studio.png" alt="Reaction studio with large preview and GIF selection" width="380"></a><br>
+      <sub><b>Reaction studio</b> — upload, check and assign custom GIFs</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/screenshots/network.png"><img src="docs/screenshots/network.png" alt="Netzwerk mit WLAN-Scan, Hostname und Hotspot" width="380"></a><br>
-      <sub><b>Netzwerk &amp; Hotspot</b> — WLAN-Scan, Hostname und Hotspot-Einstellungen</sub>
+      <a href="docs/screenshots/preview-states.png"><img src="docs/screenshots/preview-states.png" alt="All states of the live preview" width="380"></a><br>
+      <sub><b>Live preview</b> — test every state directly on the real display</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/printer.png"><img src="docs/screenshots/printer.png" alt="Printer configuration with access code, serial number and MQTT" width="380"></a><br>
+      <sub><b>Printer &amp; MQTT</b> — SSDP scan, access code, preview IP and MQTT</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/screenshots/network.png"><img src="docs/screenshots/network.png" alt="Network with Wi-Fi scan, hostname and hotspot" width="380"></a><br>
+      <sub><b>Network &amp; hotspot</b> — Wi-Fi scan, hostname and hotspot settings</sub>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <a href="docs/screenshots/firmware.png"><img src="docs/screenshots/firmware.png" alt="Firmware-Seite mit Systeminfo, GitHub-Update und Protokoll" width="380"></a><br>
-      <sub><b>Firmware &amp; OTA</b> — Systeminfo, OTA-Upload, Protokoll und Werkseinstellungen</sub>
+      <a href="docs/screenshots/firmware.png"><img src="docs/screenshots/firmware.png" alt="Firmware page with system info, GitHub update and log" width="380"></a><br>
+      <sub><b>Firmware &amp; OTA</b> — system info, OTA upload, log and factory settings</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## Was ist neu?
+## What's new?
 
-Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagger-Knomi** behält diese Idee bei, denkt sie aber neu:
+The stock firmware of the Panda Knomi shows GIFs for fixed states. **BambuTagger-Knomi** keeps this idea but rethinks it:
 
-| Bereich | Details |
+| Area | Details |
 | --- | --- |
-| **Modernes Vektor-UI** | 6 Designs (Mint, Aurora, Ember, Violet, Bambu Green, Mono), eigene Akzentfarbe, Uhr, Temperaturen, Auftragsname, 180°-Drehung, Helligkeit und Ruhemodus – gestochen scharf auf dem 240 × 240 runden Display gerendert |
-| **Druckjob-Vorschau im Hintergrund** | In der "Druckt"-Ansicht wird das Vorschaubild des aktuellen Druckauftrags (Plate-Preview) halbtransparent (ca. 75 % Deckkraft) ausschließlich innerhalb des Fortschrittsrings angezeigt - der Bereich außerhalb des Rings bleibt transparent. Das Bild wird direkt vom Drucker geladen (LAN-HTTP `/i1/get_preview.png` oder FTPS Port 990, wie bei Bambu Studio) und erscheint ebenso in der Web-Live-Vorschau |
-| **16 Reaktionsplätze** | Jeder Zustand (Bereit, Vorbereitung, Düse heizen, Druckbett heizen, Referenzieren, Nivellieren, Düse reinigen, Kalibrierung, Filamentwechsel/-laden/-entladen, Kammer kühlen, Druckt, Pausiert, Fertig, Fehlgeschlagen) hat eine integrierte, animierte Vektor-Reaktion |
-| **Eigene GIFs** | Jede Reaktion lässt sich durch ein eigenes GIF ersetzen: auswählen, **vor dem Anwenden ansehen**, verwenden oder jederzeit auf die integrierte Reaktion zurücksetzen. Prüfung im Browser **und** auf dem Gerät (GIF-Header, max. 240 × 240 px, 1,5 MB pro GIF, 3 MB gesamt) |
-| **Live-Kamera im Wechsel** | In der Druckt-Ansicht wechselt das Bild im Fortschrittsring alle 5 Sekunden zwischen dem Druckjob-Vorschaubild und einem aktuellen Kamerabild des Druckers (JPEG-Standbild über den TLS-Dienst auf Port 6000, `mem:/26`, wie die „Printer Preview" in Bambu Studio). Läuft der Drucker nicht oder ist die Kamera nicht erreichbar, bleibt das Vorschaubild dauerhaft sichtbar. Auch die Web-Live-Vorschau zeigt den Wechsel |
-| **Fehlermeldungen auf dem Display** | Druckerfehler (HMS- und `print_error`-Codes) werden mit deutschem Klartext aus der P2S-HMS-Datenbank (Modell 22E, `scripts/gen_hms.py`) angezeigt – mehrzeilig in der Fehleransicht. Knomi-Systemfehler (Kamera nicht erreichbar, Vorschau nicht verfügbar) wechseln in der Druckt-Ansicht alle 5 Sekunden mit dem Auftragsnamen (darunter „Plate N“) als gelbe Hinweiszeile ab, bis sie behoben sind |
-| **Live-Vorschau** | Die Web-Oberfläche spiegelt das echte Display in Echtzeit. Jeder Zustand kann per Klick auf dem Gerät getestet werden („Auf Display testen“) |
-| **Demo-Modus** | Ohne Hardware: Die Web-App simuliert einen X1 Carbon samt Zuständen, Fortschritt, Temperaturen und Restzeit – ideal zum Ausprobieren von Designs und Reaktionen |
-| **Bambu Lab MQTT** | Lokale Verbindung per TLS (Port 8883, Benutzer `bblp`, Zugangscode), automatischer Reconnect, große Push-Frames (64 KB Puffer, X1C mit 4 AMS / H2D), HMS-Fehler, AMS-Filamente, Pause / Fortsetzen / Abbrechen direkt aus der Web-Oberfläche |
-| **Geführte Einrichtung** | SSDP-Netzwerkscan nach Druckern, WLAN-Scan, Hotspot-Fallback mit Captive Portal, mDNS (`http://bambutagger-knomi.local`), änderbarer Hostname |
-| **Wartung** | OTA-Update direkt im Browser, Systemprotokoll, Neustart, Werkseinstellungen (Web oder BOOT-Taste 5 s) |
-| **Deutsch & responsiv** | Vollständig deutschsprachige Web-Oberfläche, funktioniert auf Smartphone, Tablet und Desktop |
+| **Modern vector UI** | 6 designs (Mint, Aurora, Ember, Violet, Bambu Green, Mono), custom accent color, clock, temperatures, job name, 180° rotation, brightness and sleep mode – rendered razor-sharp on the 240 × 240 round display |
+| **Print job preview in the background** | In the "Printing" view, the preview image of the current print job (plate preview) is shown semi-transparently (approx. 75 % opacity) exclusively inside the progress ring – the area outside the ring remains transparent. The image is loaded directly from the printer (LAN HTTP `/i1/get_preview.png` or FTPS port 990, as with Bambu Studio) and also appears in the web live preview |
+| **16 reaction slots** | Every state (Idle, Preparing, Heating nozzle, Heating bed, Homing, Leveling, Cleaning nozzle, Calibration, Filament change/load/unload, Cooling chamber, Printing, Paused, Finished, Failed) has a built-in animated vector reaction |
+| **Custom GIFs** | Every reaction can be replaced by a custom GIF: select, **preview before applying**, use, or reset to the built-in reaction at any time. Validation in the browser **and** on the device (GIF header, max. 240 × 240 px, 1.5 MB per GIF, 3 MB total) |
+| **Live camera alternating** | In the printing view, the image in the progress ring alternates every 5 seconds between the print job preview image and a current camera image from the printer (JPEG still via the TLS service on port 6000, `mem:/26`, like the "Printer Preview" in Bambu Studio). If the printer is not running or the camera is unreachable, the preview image remains visible. The web live preview also shows the alternation |
+| **Error messages on the display** | Printer errors (HMS and `print_error` codes) are shown with German plain text from the P2S HMS database (model 22E, `scripts/gen_hms.py`) – multi-line in the error view. Knomi system errors (camera unreachable, preview unavailable) cycle in the printing view every 5 seconds with the job name (below it "Plate N") as a yellow notice line until they are resolved |
+| **Live preview** | The web interface mirrors the real display in real time. Every state can be tested on the device with a click ("Test on display") |
+| **Demo mode** | Without hardware: the web app simulates an X1 Carbon including states, progress, temperatures and remaining time – ideal for trying out designs and reactions |
+| **Bambu Lab MQTT** | Local connection via TLS (port 8883, user `bblp`, access code), automatic reconnect, large push frames (64 KB buffer, X1C with 4 AMS / H2D), HMS errors, AMS filaments, pause / resume / cancel directly from the web interface |
+| **Guided setup** | SSDP network scan for printers, Wi-Fi scan, hotspot fallback with captive portal, mDNS (`http://bambutagger-knomi.local`), changeable hostname |
+| **Maintenance** | OTA update directly in the browser, system log, reboot, factory settings (web or BOOT button 5 s) |
+| **German & responsive** | Fully German-language web interface, works on smartphone, tablet and desktop |
 
 ---
 
 ## Hardware
 
-Die Firmware ist für das **BIGTREETECH Panda Knomi** (ESP32-WROVER) ausgelegt:
+The firmware is designed for the **BIGTREETECH Panda Knomi** (ESP32-WROVER):
 
-| Bauteil | Details |
+| Component | Details |
 | --- | --- |
-| MCU | ESP32-WROVER, 240 MHz, 16 MB Flash, 8 MB PSRAM |
-| Display | GC9A01, 1,28 Zoll, 240 × 240 px, rund, SPI |
-| Bedienung | BOOT-Taste (GPIO0): kurzer Druck weckt das Display, 5 s halten = Werkseinstellungen |
-| Anschluss | SPI: MOSI/SDA GPIO23, SCLK GPIO18, CS GPIO5, DC GPIO19, RST GPIO4, Backlight GPIO2 |
-| Netzwerk | 2,4 GHz WLAN (STA + eigener Hotspot als Fallback) |
+| MCU | ESP32-WROVER, 240 MHz, 16 MB flash, 8 MB PSRAM |
+| Display | GC9A01, 1.28 inch, 240 × 240 px, round, SPI |
+| Controls | BOOT button (GPIO0): short press wakes the display, hold 5 s = factory settings |
+| Connection | SPI: MOSI/SDA GPIO23, SCLK GPIO18, CS GPIO5, DC GPIO19, RST GPIO4, backlight GPIO2 |
+| Network | 2.4 GHz Wi-Fi (STA + own hotspot as fallback) |
 
 > [!NOTE]
-> Die Firmware nutzt die **identische Partitionstabelle** wie die Stock-Firmware (`nvs`, `otadata`, `app0` @ 0x10000, `app1` @ 0x490000, `spiffs` @ 0x910000, `coredump`). Dadurch lässt sie sich auch über die OTA-Seite der Stock-Firmware installieren. Die Asset-Partition wird beim ersten Start als LittleFS formatiert – vorhandene Stock-GIFs werden dabei ersetzt.
+> The firmware uses the **identical partition table** as the stock firmware (`nvs`, `otadata`, `app0` @ 0x10000, `app1` @ 0x490000, `spiffs` @ 0x910000, `coredump`). As a result, it can also be installed via the stock firmware's OTA page. The asset partition is formatted as LittleFS on first start – existing stock GIFs are replaced in the process.
 
 
 > [!TIP]
-> **Auf echter Hardware getestet:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) an einem Bambu Lab P2S – WLAN, Captive-Portal-Hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, Live-Status inkl. AMS-Daten, Web-Oberfläche, Vorschau-Umschaltung und GIF-Upload/Reset auf dem Gerät wurden verifiziert.
+> **Tested on real hardware:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) on a Bambu Lab P2S – Wi-Fi, captive-portal hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, live status including AMS data, web interface, preview switching and GIF upload/reset on the device were verified.
 
 > [!NOTE]
-> **ESP Mini TV / SmallTV (ESP8266):** Für das kleine 240×240-Display mit ESP-12F (4 MB Flash, keine Tasten) gibt es den schlanken, eigenständigen Knomi-Port **[minitv/](minitv/README.md)** – mit derselben Knomi-Optik im quadratischen Layout, direkter MQTT/TLS-Verbindung zum Drucker und Web-Konfiguration inklusive Live-Vorschau.
+> **ESP Mini TV / SmallTV (ESP8266):** For the small 240×240 display with ESP-12F (4 MB flash, no buttons), there is the slim, standalone Knomi port **[minitv/](minitv/README.md)** – with the same Knomi look in a square layout, direct MQTT/TLS connection to the printer and web configuration including live preview.
 
 ---
 
 ## Installation
 
-### Variante A: OTA über die Stock-Firmware (empfohlen für Umsteiger)
+### Option A: OTA via the stock firmware (recommended for switchers)
 
-1. Lade die Release-Datei `firmware.bin` (App-Image) herunter.
-2. Öffne die Web-Oberfläche deines Panda Knomi (Stock-Firmware), z. B. `http://pandaknomi.local`.
-3. Gehe zu **Settings → Firmware Update**, wähle die `firmware.bin` und starte das Update.
-4. Nach dem Neustart läuft BambuTagger-Knomi. Die bisherigen Einstellungen werden nicht übernommen – richte WLAN und Drucker einmal neu ein.
+1. Download the release file `firmware.bin` (app image).
+2. Open the web interface of your Panda Knomi (stock firmware), e.g. `http://pandaknomi.local`.
+3. Go to **Settings → Firmware Update**, select `firmware.bin` and start the update.
+4. After the reboot, BambuTagger-Knomi is running. Previous settings are not carried over – set up Wi-Fi and printer once again.
 
-### Variante B: USB-C / seriell (Erstinstallation oder von Stock-Restore)
+### Option B: USB-C / serial (initial installation or from stock restore)
 
-Voraussetzung: PlatformIO (`pip install platformio`) oder `esptool.py`.
+Prerequisite: PlatformIO (`pip install platformio`) or `esptool.py`.
 
 ```bash
-# 1. Repository klonen und Firmware bauen
+# 1. Clone the repository and build the firmware
 git clone <repo-url> BambuTagger-Knomi
 cd BambuTagger-Knomi
 pio run -e panda_knomi
 
-# 2. Knomi im Download-Modus anschließen: BOOT-Taste halten, USB-C verbinden
-pio run -e panda_knomi -t upload --upload-port COM5   # Port anpassen (Linux: /dev/ttyUSB0)
+# 2. Connect the Knomi in download mode: hold the BOOT button, connect USB-C
+pio run -e panda_knomi -t upload --upload-port COM5   # adjust port (Linux: /dev/ttyUSB0)
 ```
 
-Alternativ mit `esptool` (Dateien aus `.pio/build/panda_knomi/`). Wichtig: Das Panda Knomi hat **keinen Auto-Reset** – halte die **BOOT-Taste gedrückt**, während du das USB-C-Kabel anschließt, und lass sie danach los. Das Gerät bleibt dann im Download-Modus:
+Alternatively with `esptool` (files from `.pio/build/panda_knomi/`). Important: the Panda Knomi has **no auto-reset** – hold down the **BOOT button** while connecting the USB-C cable, then release it. The device then remains in download mode:
 
 ```bash
-# Nur Firmware aktualisieren (Einstellungen & GIFs bleiben erhalten):
+# Update firmware only (settings & GIFs are preserved):
 python -m esptool --chip esp32 --port COM5 --baud 460800 \
   --before no-reset --after hard-reset write-flash \
   --flash-mode dio --flash-freq 80m --flash-size 16MB \
   0x10000 .pio/build/panda_knomi/firmware.bin
 
-# Komplette Neuinstallation (löscht alles, Gerät startet im Hotspot-Modus):
+# Complete fresh installation (erases everything, device starts in hotspot mode):
 python -m esptool --chip esp32 --port COM5 --baud 460800 \
   --before no-reset --after hard-reset write-flash \
   --flash-mode dio --flash-freq 80m --flash-size 16MB --erase-all \
@@ -157,15 +159,15 @@ python -m esptool --chip esp32 --port COM5 --baud 460800 \
   0x10000 .pio/build/panda_knomi/firmware.bin
 ```
 
-Nach dem Flashen das USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken, damit die neue Firmware startet. Unter Windows ist für den USB-Seriell-Wandler ggf. der CH340-Treiber nötig. Eine bereits laufende BambuTagger-Knomi-Firmware aktualisierst du bequem per **OTA** in der Web-Oberfläche (Seite *Firmware*).
+After flashing, briefly unplug the USB-C cable and plug it back in without holding BOOT so the new firmware starts. On Windows, the CH340 driver may be required for the USB-to-serial adapter. You can conveniently update an already running BambuTagger-Knomi firmware via **OTA** in the web interface (page *Firmware*).
 
-### Variante C: Factory-Image `BambuTagger-Knomi.bin` aus einem Release
+### Option C: Factory image `BambuTagger-Knomi.bin` from a release
 
-Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagger-Knomi.bin`** (Bootloader + Partitionstabelle + Firmware in einer Datei, geflasht ab Adresse `0x0`), das App-Image **`firmware.bin`** für das GitHub-Ein-Klick-OTA in der Weboberfläche sowie **`BambuTagger-MiniTV.bin`** für das ESP8266-MiniTV-OTA. Sie wird automatisch von der GitHub Action *Release Firmware* gebaut und an das Release angehängt.
+Every new GitHub release includes the finished factory image file **`BambuTagger-Knomi.bin`** (bootloader + partition table + firmware in one file, flashed from address `0x0`), the app image **`firmware.bin`** for GitHub one-click OTA in the web interface, and **`BambuTagger-MiniTV.bin`** for ESP8266 MiniTV OTA. It is built automatically by the GitHub Action *Release Firmware* and attached to the release.
 
-1. `BambuTagger-Knomi.bin` aus den [Releases](https://github.com/VID-PRO/BambuTagger-Knomi/releases) herunterladen.
-2. Knomi in den Download-Modus versetzen: BOOT-Taste halten, USB-C-Kabel anstecken, BOOT loslassen.
-3. Factory-Image flashen:
+1. Download `BambuTagger-Knomi.bin` from the [releases](https://github.com/VID-PRO/BambuTagger-Knomi/releases).
+2. Put the Knomi into download mode: hold the BOOT button, connect the USB-C cable, release BOOT.
+3. Flash the factory image:
 
    ```bash
    python -m esptool --chip esp32 --port COM5 --baud 460800 \
@@ -174,254 +176,254 @@ Jedes neue GitHub-Release enthält die fertige Factory-Image-Datei **`BambuTagge
      0x0 BambuTagger-Knomi.bin
    ```
 
-4. USB-C-Kabel kurz abziehen und ohne BOOT wieder anstecken.
+4. Briefly unplug the USB-C cable and plug it back in without holding BOOT.
 
-Das Factory-Image enthält keine WLAN- oder Druckerdaten – nach dem Flashen startet das Knomi im Hotspot-Modus (siehe *Erste Einrichtung*).
-
----
-
-## Erste Einrichtung
-
-1. Nach dem ersten Start (oder nach einem Werksreset) öffnet das Knomi seinen Hotspot:
-   - **WLAN:** `Panda_Knomi_xxxxxxxxxxxx` (die 12 Zeichen sind die MAC-Adresse)
-   - **Passwort:** `987654321`
-   - **Adresse:** `http://192.168.254.1`
-   Das Display zeigt denselben Namen, ein WLAN-QR-Code zum Beitreten und die Adresse direkt an.
-2. Verbinde dein Smartphone oder deinen PC mit dem Hotspot. Die Anmeldeseite (Captive Portal) öffnet sich meist automatisch – sonst im Browser `http://192.168.254.1` aufrufen.
-3. **Netzwerk:** WLAN auswählen (2,4 GHz), Passwort eingeben, speichern. Verbinde dich danach wieder mit deinem Heimnetzwerk.
-4. **Drucker:** Auf der Seite *Drucker* „Netzwerk scannen“ ausführen oder IP-Adresse, Seriennummer und Zugangscode (8-stellig, aus dem LAN-Only-Modus des Druckers) eintragen und speichern.
-5. Fertig! Das Knomi ist nun unter `http://bambutagger-knomi.local` (oder seiner IP-Adresse) erreichbar und zeigt den Druckstatus an.
-
-Fällt das Heim-WLAN aus oder sind die Zugangsdaten falsch, öffnet das Knomi automatisch wieder seinen Hotspot – du kannst die WLAN-Daten also jederzeit korrigieren.
+The factory image contains no Wi-Fi or printer data – after flashing, the Knomi starts in hotspot mode (see *Initial setup*).
 
 ---
 
-## Web-Konfiguration
+## Initial setup
 
-| Seite | Funktionen |
+1. After the first start (or after a factory reset), the Knomi opens its hotspot:
+   - **Wi-Fi:** `Panda_Knomi_xxxxxxxxxxxx` (the 12 characters are the MAC address)
+   - **Password:** `987654321`
+   - **Address:** `http://192.168.254.1`
+   The display shows the same name, a Wi-Fi QR code to join and the address directly.
+2. Connect your smartphone or PC to the hotspot. The login page (captive portal) usually opens automatically – otherwise open `http://192.168.254.1` in a browser.
+3. **Network:** select Wi-Fi (2.4 GHz), enter the password, save. Then reconnect to your home network.
+4. **Printer:** On the *Printer* page, run "Scan network" or enter the IP address, serial number and access code (8 digits, from the printer's LAN-only mode) and save.
+5. Done! The Knomi is now reachable at `http://bambutagger-knomi.local` (or its IP address) and shows the print status.
+
+If the home Wi-Fi fails or the credentials are wrong, the Knomi automatically reopens its hotspot – so you can correct the Wi-Fi data at any time.
+
+---
+
+## Web configuration
+
+| Page | Functions |
 | --- | --- |
-| **Übersicht** | Live-Status (Fortschritt, Restzeit, Schicht, Düse, Bett, Kammer, Tempo, Signal, HMS-Meldungen), AMS-Filamente, Pause / Fortsetzen / Abbrechen, Design-Schnellwechsel, Helligkeit; im Demo-Modus eine Live-Simulation |
-| **Reaktionen** | Anzeigemodus (Reaktion & Status abwechseln / Nur Reaktion / Nur Statusanzeige), Wechselintervall, Speicherbelegung, Galerie aller 16 Reaktionsplätze und das Reaktions-Studio zum Hochladen und Vorschauen eigener GIFs |
-| **Design** | 6 Farbwelten, eigene Akzentfarbe, Helligkeit, Drehung 0°/180°, Uhr/24h, Temperaturen, Auftragsname, Zeitzone, Ruhemodus |
-| **Drucker** | Verbindungsstatus, SSDP-Netzwerkscan, manuelle Eingabe von IP, Seriennummer, Zugangscode, Anzeigename und optionaler **Vorschau-IP** (direkte Drucker-IP für das Hintergrund-Vorschaubild, z. B. wenn das Knomi über ein Gateway wie Panda Bifrost mit dem Drucker spricht), Hilfe zur Code-Findung |
-| **Netzwerk** | WLAN-Scan und -Wechsel, Hostname, Hotspot-Einstellungen (immer aktiv, SSID, Passwort, IP), aktuelle IP/mDNS-Infos |
-| **Firmware** | Version, Speicherverbrauch, OTA-Upload mit Fortschritt, Systemprotokoll, Neustart, Werkseinstellungen |
+| **Overview** | Live status (progress, remaining time, layer, nozzle, bed, chamber, speed, signal, HMS messages), AMS filaments, pause / resume / cancel, quick design switch, brightness; in demo mode a live simulation |
+| **Reactions** | Display mode (alternate reaction & status / reaction only / status display only), interval, memory usage, gallery of all 16 reaction slots and the reaction studio for uploading and previewing custom GIFs |
+| **Design** | 6 color themes, custom accent color, brightness, rotation 0°/180°, clock/24h, temperatures, job name, time zone, sleep mode |
+| **Printer** | Connection status, SSDP network scan, manual entry of IP, serial number, access code, display name and optional **preview IP** (direct printer IP for the background preview image, e.g. when the Knomi communicates with the printer via a gateway such as Panda Bifrost), help on finding the code |
+| **Network** | Wi-Fi scan and switching, hostname, hotspot settings (always active, SSID, password, IP), current IP/mDNS info |
+| **Firmware** | Version, memory usage, OTA upload with progress, system log, reboot, factory settings |
 
-### Live-Vorschau
+### Live preview
 
-Die Vorschau-Karte rechts (auf schmalen Bildschirmen über den Button **Vorschau** unten rechts) zeigt jederzeit das, was das Display gerade anzeigt:
+The preview card on the right (on narrow screens via the **Preview** button at the bottom right) always shows what the display is currently showing:
 
-- **Live** (Standard): Spiegelt den echten Zustand des Geräts.
-- **Zustand-Chips** (Druckt, Pausiert, Vorbereitung, Düse heizt, Bett heizt, Bereit, Fertig, Fehler, Verbinden, Einrichtung, Update): Setzen das **echte Display** vorübergehend in den gewählten Zustand – ideal, um Designs und GIF-Reaktionen zu testen. Erneuter Klick oder „Vorschau beenden“ stellt den Live-Betrieb wieder her.
-- **Eigene GIFs** werden auch in der Vorschau abgespielt, sobald sie auf dem Gerät aktiv sind.
+- **Live** (default): Mirrors the real state of the device.
+- **State chips** (Printing, Paused, Preparing, Heating nozzle, Heating bed, Idle, Finished, Error, Connecting, Setup, Update): Temporarily put the **real display** into the selected state – ideal for testing designs and GIF reactions. Another click or "End preview" restores live operation.
+- **Custom GIFs** are also played in the preview as soon as they are active on the device.
 
-### Demo-Modus
+### Demo mode
 
-Ohne angeschlossenes Knomi (z. B. beim lokalen Entwickeln oder auf einem gehosteten Build) startet die Web-App automatisch im **Demo-Modus**: Ein simulierter X1 Carbon liefert alle Zustände, und die Seite *Übersicht* enthält Regler für Zustand, Vorbereitungsschritt, Fortschritt, Temperaturen und Restzeit. Eigenen GIFs werden im Demo-Modus im Browser (IndexedDB) gespeichert und in der Vorschau abgespielt.
+Without a connected Knomi (e.g. during local development or on a hosted build), the web app starts automatically in **demo mode**: a simulated X1 Carbon provides all states, and the *Overview* page contains controls for state, preparation step, progress, temperatures and remaining time. Custom GIFs are stored in the browser (IndexedDB) in demo mode and played in the preview.
 
-Über **Gerät verbinden** (Seitenleiste oder Demo-Banner) kann sich die Demo-Oberfläche auch mit einem echten Knomi im selben Netzwerk verbinden, z. B. `http://bambutagger-knomi.local`.
-
----
-
-## Reaktionen & eigene GIFs
-
-### Reaktionsplätze
-
-Welcher Platz erscheint, leitet die Firmware aus `gcode_state` und `stg_cur` ab. Neuere Drucker (z. B. P2S) lassen `gcode_state` während der gesamten Vorbereitung auf `RUNNING`; deshalb werden die Statusstufen sowohl bei `PREPARE` als auch bei `RUNNING` ausgewertet. `PAUSE`, `FINISH` und `FAILED` haben Vorrang. Solange Düse oder Bett mehr als 5 °C unter ihrem Zielwert liegen, haben die Heiz-Reaktionen Vorrang vor anderen Vorbereitungsstufen (z. B. Kalibrierung).
-
-| Reaktionsplatz | Auslöser |
-| --- | --- |
-| Bereit | `gcode_state = IDLE` (ohne HMS-Meldungen) |
-| Vorbereitung | `gcode_state = PREPARE` (oder `RUNNING` vor dem ersten Layer), kein spezieller Schritt erkannt |
-| Düse heizen | `stg_cur` 7, 15 (oder Düsenziel > Ist + 3 °C) |
-| Druckbett heizen | `stg_cur` 2, 49, 54 (oder Bettziel > Ist + 3 °C) |
-| Referenzieren | `stg_cur` 13, 59 |
-| Druckbett nivellieren | `stg_cur` 1, 40, 47, 48 |
-| Düse reinigen | `stg_cur` 14 |
-| Kalibrierung | `stg_cur` 3, 8, 12, 18, 19, 25, 36–39, 43, 46, 56–58, 60, 61 |
-| Filamentwechsel | `stg_cur` 4 |
-| Filament entladen | `stg_cur` 22 |
-| Filament laden | `stg_cur` 24 |
-| Kammer kühlen | `stg_cur` 29, 50 |
-| Druckt | `gcode_state = RUNNING`, kein spezieller `stg_cur`-Schritt aktiv (z. B. `0`/`255`) |
-| Pausiert | `gcode_state = PAUSE` |
-| Fertig | `gcode_state = FINISH` (bleibt 30 Minuten sichtbar) |
-| Fehlgeschlagen | `gcode_state = FAILED`, HMS-/Druckfehler im Pausenzustand (z. B. Druckplatte nicht erkannt), Fehler-Pausenstatus (`stg_cur` 6, 17, 20, 21, 23, 26–28, 32–35) oder HMS-Meldungen im Bereitschaftszustand |
-
-Jeder Reaktionsplatz hat eine eigene, zur Drucker-Aktion passende Vektor-Animation, die auch die Web-Vorschau spiegelt: Düse heizen (Thermometer mit aufsteigenden Hitzewellen), Bett heizen (beheizte Platte mit Wärmewellen), Referenzieren (Achsenkreuz mit einfahrenden Positionspunkten), Nivellieren (wandernde Probepunkte am Ring und 3×3-Mesh), Düse reinigen (hin- und herfahrender Wischer), Kalibrierung (Zeigerinstrument), Filamentwechsel (rotierende Tauschpfeile), Filament laden/entladen (gerichtete Filamentstriche mit Pfeil), Kammer kühlen (rotierender Lüfter), Druckt (umlaufende Punkte am Fortschrittsring), Pausiert (atmender Warnring), Fertig (Glühen mit Funken) und Fehlgeschlagen (pulsierender Herzschlag-Ring).
-
-### Anzeigemodi
-
-- **Reaktion & Status abwechseln** (Standard): Hat ein Zustand ein eigenes GIF, wechselt das Display alle *N* Sekunden (4–30 s, Standard 10 s) zwischen GIF und integrierter Vektor-Statusansicht. Ohne eigenes GIF bleibt die Vektoransicht stehen.
-- **Nur Reaktion**: eigene GIFs laufen im Vollbild, solange der Zustand aktiv ist.
-- **Nur Statusanzeige**: Eigene GIFs bleiben gespeichert, werden aber nicht abgespielt.
-
-### GIF-Anforderungen
-
-- Format: GIF87a/GIF89a, maximal **240 × 240 px**
-- Maximal **1,5 MB** pro GIF, insgesamt höchstens **3 MB** für alle Reaktionen
-- Werte werden sowohl im Browser (sofortige Rückmeldung) als auch auf dem Gerät (GIF-Header beim Upload) geprüft
-- Transparente GIFs werden – wie bei der Stock-Firmware – auf schwarzem Hintergrund dargestellt; der letzte Frame sollte zum ersten passen
-- GIFs werden im LittleFS der Asset-Partition gespeichert und überleben OTA-Updates; ein Werksreset entfernt sie
+Via **Connect device** (sidebar or demo banner), the demo interface can also connect to a real Knomi on the same network, e.g. `http://bambutagger-knomi.local`.
 
 ---
 
-## API (Auszug)
+## Reactions & custom GIFs
 
-Alle Endpunkte liegen unter `/api/` und senden CORS-Header (`Access-Control-Allow-Origin: *`), damit die gehostete Demo sich verbinden kann.
+### Reaction slots
 
-| Methode & Pfad | Beschreibung |
+Which slot appears is derived by the firmware from `gcode_state` and `stg_cur`. Newer printers (e.g. P2S) leave `gcode_state` at `RUNNING` throughout preparation; therefore the status stages are evaluated for both `PREPARE` and `RUNNING`. `PAUSE`, `FINISH` and `FAILED` take precedence. As long as the nozzle or bed is more than 5 °C below its target value, the heating reactions take precedence over other preparation stages (e.g. calibration).
+
+| Reaction slot | Trigger |
 | --- | --- |
-| `GET /api/meta` | Geräteinfo (Version, Chip, MAC, Speicher) |
-| `GET /api/status` | Kompletter Status inkl. Displaymodell (`screen`), Reaktionen, OTA-Status |
-| `GET /api/config` | Konfiguration (Passwörter werden nur als `…Set`-Flags ausgegeben) |
-| `PUT /api/config/display` | Design, Helligkeit, Uhr, Ruhemodus, Reaktionsmodus … |
-| `PUT /api/config/printer` | Drucker-Host, Seriennummer, Anzeigename, optional Zugangscode |
-| `PUT /api/config/wifi` | WLAN (SSID, optional Passwort, optional Hostname) |
-| `PUT /api/config/ap` | Hotspot-Einstellungen (Neustart erforderlich) |
-| `POST /api/wifi/scan` | WLAN-Scan |
-| `POST /api/printer/scan` | Bambu-SSDP-Scan im LAN |
+| Idle | `gcode_state = IDLE` (without HMS messages) |
+| Preparing | `gcode_state = PREPARE` (or `RUNNING` before the first layer), no special step detected |
+| Heating nozzle | `stg_cur` 7, 15 (or nozzle target > actual + 3 °C) |
+| Heating bed | `stg_cur` 2, 49, 54 (or bed target > actual + 3 °C) |
+| Homing | `stg_cur` 13, 59 |
+| Bed leveling | `stg_cur` 1, 40, 47, 48 |
+| Cleaning nozzle | `stg_cur` 14 |
+| Calibration | `stg_cur` 3, 8, 12, 18, 19, 25, 36–39, 43, 46, 56–58, 60, 61 |
+| Filament change | `stg_cur` 4 |
+| Filament unload | `stg_cur` 22 |
+| Filament load | `stg_cur` 24 |
+| Cooling chamber | `stg_cur` 29, 50 |
+| Printing | `gcode_state = RUNNING`, no special `stg_cur` step active (e.g. `0`/`255`) |
+| Paused | `gcode_state = PAUSE` |
+| Finished | `gcode_state = FINISH` (remains visible for 30 minutes) |
+| Failed | `gcode_state = FAILED`, HMS/print errors in pause state (e.g. build plate not detected), error pause status (`stg_cur` 6, 17, 20, 21, 23, 26–28, 32–35) or HMS messages in idle state |
+
+Every reaction slot has its own vector animation matching the printer action, which the web preview also mirrors: Heating nozzle (thermometer with rising heat waves), Heating bed (heated plate with heat waves), Homing (axis cross with moving position dots), Leveling (wandering probe points on the ring and 3×3 mesh), Cleaning nozzle (wiper moving back and forth), Calibration (dial gauge), Filament change (rotating swap arrows), Filament load/unload (directed filament strokes with arrow), Cooling chamber (rotating fan), Printing (orbiting dots on the progress ring), Paused (breathing warning ring), Finished (glow with sparks) and Failed (pulsing heartbeat ring).
+
+### Display modes
+
+- **Alternate reaction & status** (default): If a state has its own GIF, the display alternates every *N* seconds (4–30 s, default 10 s) between the GIF and the built-in vector status view. Without a custom GIF, the vector view remains.
+- **Reaction only**: Custom GIFs run full-screen as long as the state is active.
+- **Status display only**: Custom GIFs remain stored but are not played.
+
+### GIF requirements
+
+- Format: GIF87a/GIF89a, max. **240 × 240 px**
+- Max. **1.5 MB** per GIF, at most **3 MB** total for all reactions
+- Values are checked both in the browser (immediate feedback) and on the device (GIF header during upload)
+- Transparent GIFs are shown on a black background – as with the stock firmware; the last frame should match the first
+- GIFs are stored in the LittleFS of the asset partition and survive OTA updates; a factory reset removes them
+
+---
+
+## API (excerpt)
+
+All endpoints are under `/api/` and send CORS headers (`Access-Control-Allow-Origin: *`) so the hosted demo can connect.
+
+| Method & path | Description |
+| --- | --- |
+| `GET /api/meta` | Device info (version, chip, MAC, memory) |
+| `GET /api/status` | Complete status including display model (`screen`), reactions, OTA status |
+| `GET /api/config` | Configuration (passwords are output only as `…Set` flags) |
+| `PUT /api/config/display` | Design, brightness, clock, sleep mode, reaction mode … |
+| `PUT /api/config/printer` | Printer host, serial number, display name, optional access code |
+| `PUT /api/config/wifi` | Wi-Fi (SSID, optional password, optional hostname) |
+| `PUT /api/config/ap` | Hotspot settings (restart required) |
+| `POST /api/wifi/scan` | Wi-Fi scan |
+| `POST /api/printer/scan` | Bambu SSDP scan on the LAN |
 | `POST /api/printer/command` | `pause`, `resume`, `stop` |
-| `POST /api/preview` | `{ "state": "printing" \| … \| null }` – Vorschauzustand auf dem Display |
-| `GET /api/thumbnail.png` | Zuletzt geladenes Druckjob-Vorschaubild (PNG, für die Web-Vorschau) |
-| `GET /api/camera.jpg` | Aktuellstes Kamerabild des Druckers (JPEG, für die Web-Vorschau) |
-| `GET /api/reactions/<slot>.gif` | Gespeichertes GIF eines Reaktionsplatzes |
-| `POST /api/reactions/<slot>` | GIF-Upload (multipart, Feld `file`) |
-| `DELETE /api/reactions/<slot>` | Eigene Reaktion zurücksetzen |
-| `POST /api/ota` | Firmware-Upload (multipart, Feld `firmware`) |
-| `GET /api/ota/check` | Neuestes GitHub-Release prüfen (`firmware.bin`, Vergleich mit `KNOMI_VERSION`) |
-| `POST /api/ota/github` | Firmware vom GitHub-Release laden und installieren, danach Neustart |
-| `POST /api/system/reboot` / `POST /api/system/reset` | Neustart / Werkseinstellungen (`{ "confirm": "RESET" }`) |
-| `GET /api/logs` | Systemprotokoll (Ringpuffer, 160 Zeilen) |
+| `POST /api/preview` | `{ "state": "printing" \| … \| null }` – preview state on the display |
+| `GET /api/thumbnail.png` | Last loaded print job preview image (PNG, for the web preview) |
+| `GET /api/camera.jpg` | Most recent camera image from the printer (JPEG, for the web preview) |
+| `GET /api/reactions/<slot>.gif` | Stored GIF of a reaction slot |
+| `POST /api/reactions/<slot>` | GIF upload (multipart, field `file`) |
+| `DELETE /api/reactions/<slot>` | Reset custom reaction |
+| `POST /api/ota` | Firmware upload (multipart, field `firmware`) |
+| `GET /api/ota/check` | Check latest GitHub release (`firmware.bin`, comparison with `KNOMI_VERSION`) |
+| `POST /api/ota/github` | Download and install firmware from the GitHub release, then reboot |
+| `POST /api/system/reboot` / `POST /api/system/reset` | Reboot / factory settings (`{ "confirm": "RESET" }`) |
+| `GET /api/logs` | System log (ring buffer, 160 lines) |
 
 ---
 
-## Selbst bauen
+## Building it yourself
 
-Voraussetzungen: **Node.js 20+**, **Python 3.10+** (mit Pillow für das Logo-Skript), **PlatformIO Core** (Python-Paket `platformio`).
+Prerequisites: **Node.js 20+**, **Python 3.10+** (with Pillow for the logo script), **PlatformIO Core** (Python package `platformio`).
 
 ```bash
-# 1. Gemeinsame UI-Spezifikation -> Firmware-Header + TypeScript
+# 1. Shared UI specification -> firmware header + TypeScript
 python scripts/gen_ui_spec.py
 
-# 2. Web-Oberfläche bauen
+# 2. Build the web interface
 cd web
 npm install
-npm run build          # erzeugt web/dist
+npm run build          # creates web/dist
 cd ..
 
-# 3. Web-Assets (gzip) in die Firmware einbetten
+# 3. Embed web assets (gzip) into the firmware
 python scripts/embed_web.py
 
-# 4. Firmware bauen
+# 4. Build the firmware
 pio run -e panda_knomi
 ```
 
-Optional (generierte Dateien sind bereits im Repository):
+Optional (generated files are already in the repository):
 
 ```bash
-node scripts/gen_fonts.mjs      # Poppins-Fonts (LVGL C-Dateien) aus assets/fonts/Poppins-SemiBold.ttf
-python scripts/gen_logo.py      # Logo/bambutagger.png -> LVGL-Bild + Web-Assets
+node scripts/gen_fonts.mjs      # Poppins fonts (LVGL C files) from assets/fonts/Poppins-SemiBold.ttf
+python scripts/gen_logo.py      # Logo/bambutagger.png -> LVGL image + web assets
 ```
 
-### Web-App entwickeln
+### Developing the web app
 
 ```bash
 cd web
-npm run dev        # Vite-Dev-Server auf http://127.0.0.1:5173 (Demo-Modus)
-npm run preview    # gebaute App lokal unter http://127.0.0.1:4173
-npm test           # Unit-Tests (Vitest)
-npm run shots      # Screenshots für die Doku (Chrome/Edge erforderlich, Preview-Server muss laufen)
-npm run test:e2e -- <ordner-mit-testdateien>   # optionaler End-to-End-Smoke-Test im Demo-Modus
+npm run dev        # Vite dev server at http://127.0.0.1:5173 (demo mode)
+npm run preview    # built app locally at http://127.0.0.1:4173
+npm test           # unit tests (Vitest)
+npm run shots      # screenshots for the docs (Chrome/Edge required, preview server must be running)
+npm run test:e2e -- <folder-with-test-files>   # optional end-to-end smoke test in demo mode
 ```
 
 ---
 
 ## Releases & GitHub Actions
 
-| Workflow | Auslöser | Ergebnis |
+| Workflow | Trigger | Result |
 | --- | --- | --- |
-| `.github/workflows/build.yml` | Push / Pull Request | Tests und Build der Web-App sowie der Firmware (Artifacts: `firmware.bin`, `bootloader.bin`, `partitions.bin`) |
-| `.github/workflows/release.yml` | Neues Release (*published*) oder manuell | Baut das Factory-Image **`BambuTagger-Knomi.bin`** (flashbar ab `0x0`, ca. 1,8 MB) und hängt es an das Release an; bei manuellem Start steht es als Workflow-Artifact bereit |
+| `.github/workflows/build.yml` | Push / pull request | Tests and build of the web app as well as the firmware (artifacts: `firmware.bin`, `bootloader.bin`, `partitions.bin`) |
+| `.github/workflows/release.yml` | New release (*published*) or manual | Builds the factory image **`BambuTagger-Knomi.bin`** (flashable from `0x0`, approx. 1.8 MB) and attaches it to the release; when started manually, it is available as a workflow artifact |
 
-**Neues Release veröffentlichen:** GitHub → *Releases* → *Draft a new release* → Tag setzen (z. B. `v1.0.1`) → *Publish release*. Die Action *Release Firmware* startet automatisch, baut die Firmware aus dem Tag inklusive Web-App und lädt `BambuTagger-Knomi.bin` als Release-Asset hoch (`gh release upload ... --clobber`, also auch bei erneutem Lauf sicher ersetzbar).
+**Publishing a new release:** GitHub → *Releases* → *Draft a new release* → set tag (e.g. `v1.0.1`) → *Publish release*. The *Release Firmware* action starts automatically, builds the firmware from the tag including the web app, and uploads `BambuTagger-Knomi.bin` as a release asset (`gh release upload ... --clobber`, so it can be safely replaced on a re-run).
 
-## Projektstruktur
+## Project structure
 
 ```text
 BambuTagger-Knomi/
-├─ Logo/                     Branding (bambutagger.png, Favicon, …)
-├─ assets/fonts/             Poppins-SemiBold.ttf + OFL-Lizenz
-├─ boards/panda_knomi.json   PlatformIO-Board (ESP32-WROVER, 16 MB)
-├─ partitions.csv            Partitionstabelle (identisch zur Stock-Firmware)
-├─ platformio.ini            Build-Konfiguration
-├─ shared/ui-spec.json       Single Source of Truth: Designs, Reaktionen, Grenzwerte
+├─ Logo/                     Branding (bambutagger.png, favicon, …)
+├─ assets/fonts/             Poppins-SemiBold.ttf + OFL license
+├─ boards/panda_knomi.json   PlatformIO board (ESP32-WROVER, 16 MB)
+├─ partitions.csv            Partition table (identical to stock firmware)
+├─ platformio.ini            Build configuration
+├─ shared/ui-spec.json       Single source of truth: designs, reactions, limits
 ├─ .github/workflows/
-│  ├─ build.yml              CI: Web-Tests + Firmware-Build (Push/PR)
-│  └─ release.yml            Release: Factory-Image BambuTagger-Knomi.bin bauen & anhängen
+│  ├─ build.yml              CI: web tests + firmware build (push/PR)
+│  └─ release.yml            Release: build & attach factory image BambuTagger-Knomi.bin
 ├─ scripts/
 │  ├─ gen_ui_spec.py         ui-spec.json -> include/ui_spec.h + web/src/generated/uiSpec.ts
-│  ├─ gen_fonts.mjs          Poppins -> LVGL-Fonts (src/fonts/*.c)
-│  ├─ gen_logo.py            Logo -> LVGL-Bild + Web-Assets
+│  ├─ gen_fonts.mjs          Poppins -> LVGL fonts (src/fonts/*.c)
+│  ├─ gen_logo.py            Logo -> LVGL image + web assets
 │  └─ embed_web.py           web/dist -> src/web_assets.cpp (gzip)
 ├─ src/
-│  ├─ main.cpp               Setup, Core-1-Loop (LVGL)
-│  ├─ config.*               App-Konfiguration (NVS/Preferences)
-│  ├─ state.*                Gemeinsamer Zustand (Mutex-geschützt)
-│  ├─ logbuf.*               Ringpuffer für das Systemprotokoll
-│  ├─ core/screen_model.*    Displaymodell: Reaktionen, Texte, QR, Vorschau-Daten
-│  ├─ display/               LovyanGFX + LVGL: Display, UI-Ansichten, GIF-Wiedergabe, Logo
-│  ├─ printer/               Bambu-MQTT-Client (TLS) + SSDP-Discovery
-│  ├─ net/                   Netzwerk-Task (AP/STA, mDNS, SNTP) + Webserver/API
-│  ├─ storage/               LittleFS + Reaktions-Metadaten
-│  ├─ fonts/                 Generierte Poppins-Fonts
-│  └─ web_assets.*           Generierte Web-Assets
-└─ web/                      React + TypeScript + Vite Web-Oberfläche
-   ├─ src/lib/               Typen, Backend (HTTP + Demo), Screen-Modell, Themes
-   ├─ src/components/        RoundDisplay (Canvas), Vorschau-Leiste, UI-Bausteine
-   ├─ src/pages/             Übersicht, Reaktionen, Design, Drucker, Netzwerk, Firmware
-   └─ scripts/shots.mjs      Screenshot-Automatisierung
+│  ├─ main.cpp               Setup, core 1 loop (LVGL)
+│  ├─ config.*               App configuration (NVS/Preferences)
+│  ├─ state.*                Shared state (mutex-protected)
+│  ├─ logbuf.*               Ring buffer for the system log
+│  ├─ core/screen_model.*    Display model: reactions, texts, QR, preview data
+│  ├─ display/               LovyanGFX + LVGL: display, UI views, GIF playback, logo
+│  ├─ printer/               Bambu MQTT client (TLS) + SSDP discovery
+│  ├─ net/                   Network task (AP/STA, mDNS, SNTP) + web server/API
+│  ├─ storage/               LittleFS + reaction metadata
+│  ├─ fonts/                 Generated Poppins fonts
+│  └─ web_assets.*           Generated web assets
+└─ web/                      React + TypeScript + Vite web interface
+   ├─ src/lib/               Types, backend (HTTP + demo), screen model, themes
+   ├─ src/components/        RoundDisplay (Canvas), preview bar, UI building blocks
+   ├─ src/pages/             Overview, Reactions, Design, Printer, Network, Firmware
+   └─ scripts/shots.mjs      Screenshot automation
 ```
 
-### Architektur in Kürze
+### Architecture in brief
 
-- **Core 1 (Arduino `loop`)**: LVGL-Rendering, Animationen, Tastenauswertung, Ruhemodus. Die UI baut ca. 10-mal pro Sekunde aus dem gemeinsamen Zustand ein `ScreenModel` und veröffentlicht es für die Web-API.
-- **Core 0, Netzwerk-Task**: WLAN-Zustandsmaschine (AP/STA, Fallback-Hotspot), SNTP, mDNS und der Bambu-MQTT-Client (TLS, PubSubClient mit 64-KB-Puffer).
-- **Core 0, Web-Task**: Synchroner `WebServer` mit REST-API, Captive-Portal-DNS, Asset-Auslieferung (gzip) sowie streamenden Uploads für GIFs und OTA.
-- **Vorschau**: Die Web-App rendert dasselbe `ScreenModel` wie die Firmware – auf einem Canvas (Poppins, identische Farben/Geometrie) und optional mit dem gespeicherten GIF. Dadurch stimmt die Vorschau ohne Bildstreaming mit dem Display überein.
-- **Gemeinsame Spezifikation**: Designs, Reaktionsnamen und GIF-Grenzwerte werden aus `shared/ui-spec.json` sowohl nach C++ als auch nach TypeScript generiert.
+- **Core 1 (Arduino `loop`)**: LVGL rendering, animations, button evaluation, sleep mode. The UI builds a `ScreenModel` from the shared state about 10 times per second and publishes it for the web API.
+- **Core 0, network task**: Wi-Fi state machine (AP/STA, fallback hotspot), SNTP, mDNS and the Bambu MQTT client (TLS, PubSubClient with 64 KB buffer).
+- **Core 0, web task**: Synchronous `WebServer` with REST API, captive portal DNS, asset delivery (gzip) as well as streaming uploads for GIFs and OTA.
+- **Preview**: The web app renders the same `ScreenModel` as the firmware – on a canvas (Poppins, identical colors/geometry) and optionally with the stored GIF. This makes the preview match the display without image streaming.
+- **Shared specification**: Designs, reaction names and GIF limits are generated from `shared/ui-spec.json` into both C++ and TypeScript.
 
 ---
 
-## Fehlerbehebung
+## Troubleshooting
 
-| Problem | Lösung |
+| Problem | Solution |
 | --- | --- |
-| Display bleibt dunkel | Helligkeit in der Web-Oberfläche prüfen; Firmware neu flashen (Variante B); 5 V/24 V Versorgung und Stecker prüfen |
-| Kein Hotspot sichtbar | Kurz warten (AP startet nach ca. 2 s); BOOT-Taste 5 s halten für Werksreset; USB-Stromversorgung prüfen |
-| Hotspot-Passwort vergessen | Werksreset (BOOT 5 s) stellt `Panda_Knomi_xxxxxxxxxxxx` / `987654321` wieder her |
-| Web-Oberfläche nicht erreichbar | `http://bambutagger-knomi.local` oder IP versuchen; Hotspot-Fallback nutzen; bei Gastnetzwerken Geräte-Kommunikation erlauben |
-| Drucker verbindet nicht | LAN-Only-Modus am Drucker aktiv? IP und Zugangscode prüfen; Drucker und Knomi im selben 2,4-GHz-Netz? |
-| „Access denied“ | Zugangscode falsch – Code am Drucker unter Einstellungen → LAN-Only-Modus/WLAN/Allgemein nachsehen |
-| GIF wird abgelehnt | Max. 240 × 240 px, 1,5 MB pro Datei, 3 MB gesamt; Datei mit einem GIF-Optimierer verkleinern |
-| Nach Stock-OTA fehlen alte GIFs | Die Asset-Partition wird für LittleFS neu formatiert; GIFs über die Seite *Reaktionen* neu hochladen |
-| Seite wirkt veraltet | Browser-Cache leeren (Strg+F5) oder Gerät neu starten |
+| Display stays dark | Check brightness in the web interface; reflash firmware (option B); check 5 V/24 V supply and connector |
+| No hotspot visible | Wait briefly (AP starts after approx. 2 s); hold BOOT button for 5 s for factory reset; check USB power supply |
+| Forgot hotspot password | Factory reset (BOOT 5 s) restores `Panda_Knomi_xxxxxxxxxxxx` / `987654321` |
+| Web interface unreachable | Try `http://bambutagger-knomi.local` or IP; use hotspot fallback; allow device communication on guest networks |
+| Printer does not connect | LAN-only mode active on the printer? Check IP and access code; printer and Knomi on the same 2.4 GHz network? |
+| "Access denied" | Wrong access code – check the code on the printer under Settings → LAN-only mode/Wi-Fi/General |
+| GIF rejected | Max. 240 × 240 px, 1.5 MB per file, 3 MB total; shrink the file with a GIF optimizer |
+| Old GIFs missing after stock OTA | The asset partition is reformatted for LittleFS; re-upload GIFs via the *Reactions* page |
+| Page appears outdated | Clear browser cache (Ctrl+F5) or restart the device |
 
-Das **Systemprotokoll** auf der Seite *Firmware* zeigt die letzten Ereignisse (WLAN, MQTT, Uploads, Fehler) und hilft bei der Diagnose. Über den seriellen Anschluss (115200 Baud) werden dieselben Logzeilen ausgegeben.
+The **system log** on the *Firmware* page shows the latest events (Wi-Fi, MQTT, uploads, errors) and helps with diagnosis. The same log lines are output via the serial connection (115200 baud).
 
 ---
 
-## Lizenz & Credits
+## License & credits
 
-- Firmware und Web-Oberfläche: **GNU General Public License v3.0** – siehe [`LICENSE`](LICENSE).
-- Schriftart **Poppins**: SIL Open Font License 1.1 ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
-- Bibliotheken: LovyanGFX (FreeBSD), LVGL (MIT), ArduinoJson (MIT), PubSubClient (MIT), QRCode (MIT), React, Vite, Lucide Icons (ISC), Poppins via Fontsource.
-- Inspiration für die Bildsprache: [PrintDeck](https://www.printdeck.xyz/de/knomi/) – unabhängiges Projekt, keine Verbindung zu BambuTagger.
-- Danke an die Bambu-Lab- und Knomi-Community für Protokolldokumentation und Hardware-Infos.
+- Firmware and web interface: **GNU General Public License v3.0** – see [`LICENSE`](LICENSE).
+- **Poppins** font: SIL Open Font License 1.1 ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
+- Libraries: LovyanGFX (FreeBSD), LVGL (MIT), ArduinoJson (MIT), PubSubClient (MIT), QRCode (MIT), React, Vite, Lucide Icons (ISC), Poppins via Fontsource.
+- Inspiration for the visual language: [PrintDeck](https://www.printdeck.xyz/de/knomi/) – independent project, no connection to BambuTagger.
+- Thanks to the Bambu Lab and Knomi communities for protocol documentation and hardware info.
 
 
 ---
 
 <p align="center">
-  <sub>Mit ♥ für die 3D-Druck-Community gebaut · <a href="https://www.bambutagger.de">bambutagger.de</a> · <a href="https://ko-fi.com/bambutagger">Unterstützung via Ko-fi</a></sub>
+  <sub>Built with ♥ for the 3D printing community · <a href="https://www.bambutagger.de">bambutagger.de</a> · <a href="https://ko-fi.com/bambutagger">Support via Ko-fi</a></sub>
 </p>
