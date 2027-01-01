@@ -73,6 +73,58 @@
 
 ---
 
+
+## Display screenshots
+
+On-device 240×240 round display screenshots for the most important printer states (rendered from the same display model as the firmware).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-printing.png"><img src="docs/images/display/display-printing.png" alt="Display in printing state with progress ring, job name, remaining time and temperatures" width="220"></a><br>
+      <sub><b>Printing</b> &ndash; progress ring, job name, remaining time and temperatures</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-paused.png"><img src="docs/images/display/display-paused.png" alt="Display in paused state with amber progress ring" width="220"></a><br>
+      <sub><b>Paused</b> &ndash; paused state with amber progress ring</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-heating.png"><img src="docs/images/display/display-heating.png" alt="Display heating nozzle with target temperature" width="220"></a><br>
+      <sub><b>Heating nozzle</b> &ndash; nozzle heating state with target temperature</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-idle.png"><img src="docs/images/display/display-idle.png" alt="Display in idle state with clock, printer name and ready status" width="220"></a><br>
+      <sub><b>Idle</b> &ndash; clock, printer name and ready status</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-finished.png"><img src="docs/images/display/display-finished.png" alt="Display after a finished print with 100 percent progress ring" width="220"></a><br>
+      <sub><b>Finished</b> &ndash; completed print with 100 % progress ring</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-error.png"><img src="docs/images/display/display-error.png" alt="Display in error state with warning message" width="220"></a><br>
+      <sub><b>Error</b> &ndash; error state with warning message</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-setup.png"><img src="docs/images/display/display-setup.png" alt="Display in hotspot setup mode with Wi-Fi QR code and IP address" width="220"></a><br>
+      <sub><b>Setup</b> &ndash; hotspot/setup screen with Wi-Fi QR code and IP address</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-update.png"><img src="docs/images/display/display-update.png" alt="Display during firmware update with OTA progress percentage" width="220"></a><br>
+      <sub><b>Firmware update</b> &ndash; OTA progress with percentage</sub>
+    </td>
+  </tr>
+</table>
+
+The screenshots are rendered from the web preview and match the 240 × 240 on-device UI.
+
+---
+
 ## What's new?
 
 The stock firmware of the Panda Knomi shows GIFs for fixed states. **BambuTagger-Knomi** keeps this idea but rethinks it:

@@ -73,6 +73,58 @@
 
 ---
 
+
+## Display-Screenshots
+
+Display-Aufnahmen des runden 240×240-Displays für die wichtigsten Druckerzustände (gerendert aus demselben Display-Modell wie die Firmware).
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-printing.png"><img src="docs/images/display/display-printing.png" alt="Display im Zustand Druckt mit Fortschrittsring, Auftragsname, Restzeit und Temperaturen" width="220"></a><br>
+      <sub><b>Druckt</b> &ndash; Fortschrittsring, Auftragsname, Restzeit und Temperaturen</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-paused.png"><img src="docs/images/display/display-paused.png" alt="Display im Zustand Pausiert mit bernsteinfarbenem Fortschrittsring" width="220"></a><br>
+      <sub><b>Pausiert</b> &ndash; pausierter Zustand mit bernsteinfarbenem Fortschrittsring</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-heating.png"><img src="docs/images/display/display-heating.png" alt="Display beim Aufheizen der Düse mit Zieltemperatur" width="220"></a><br>
+      <sub><b>Düse heizt</b> &ndash; Zustand Düse heizt mit Zieltemperatur</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-idle.png"><img src="docs/images/display/display-idle.png" alt="Display im Zustand Bereit mit Uhrzeit, Druckername und Bereit-Status" width="220"></a><br>
+      <sub><b>Bereit</b> &ndash; Uhrzeit, Druckername und Status Bereit</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-finished.png"><img src="docs/images/display/display-finished.png" alt="Display nach abgeschlossenem Druck mit 100-Prozent-Fortschrittsring" width="220"></a><br>
+      <sub><b>Fertig</b> &ndash; abgeschlossener Druck mit 100-%-Fortschrittsring</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-error.png"><img src="docs/images/display/display-error.png" alt="Display im Fehlerzustand mit Warnmeldung" width="220"></a><br>
+      <sub><b>Fehler</b> &ndash; Fehlerzustand mit Warnmeldung</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-setup.png"><img src="docs/images/display/display-setup.png" alt="Display im Hotspot-Einrichtungsmodus mit WLAN-QR-Code und IP-Adresse" width="220"></a><br>
+      <sub><b>Einrichtung</b> &ndash; Hotspot-/Einrichtungsbildschirm mit WLAN-QR-Code und IP-Adresse</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/display/display-update.png"><img src="docs/images/display/display-update.png" alt="Display während eines Firmware-Updates mit OTA-Fortschritt in Prozent" width="220"></a><br>
+      <sub><b>Firmware-Update</b> &ndash; OTA-Fortschritt mit Prozentanzeige</sub>
+    </td>
+  </tr>
+</table>
+
+Die Aufnahmen wurden aus der Web-Vorschau gerendert und entsprechen der 240 × 240-Display-UI auf dem Gerät.
+
+---
+
 ## Was ist neu?
 
 Die Stock-Firmware des Panda Knomi zeigt GIFs für feste Zustände. **BambuTagger-Knomi** behält diese Idee bei, denkt sie aber neu:
