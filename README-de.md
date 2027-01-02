@@ -21,8 +21,8 @@
 [English](README.md) | **Deutsch**
 
 <p align="center">
-  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-FaceBuddy Web-Oberfläche: Übersicht mit Live-Vorschau des runden Displays" width="760"></a><br>
-  <sub><b>Web UI · Übersicht</b> — Live-Vorschau des runden Displays mit Zustands-Chips, Steuerung und Statusleiste.</sub>
+  <a href="docs/screenshots/mockup.png"><img src="docs/screenshots/mockup.png" alt="BambuTagger-FaceBuddy Mockup auf dem runden Display des BIGTREETECH Panda Knomi" width="760"></a><br>
+  <sub><b>Mockup</b> — FaceBuddy auf dem Panda Knomi mit Druckansicht auf dem runden Display.</sub>
 </p>
 
 > [!NOTE]
