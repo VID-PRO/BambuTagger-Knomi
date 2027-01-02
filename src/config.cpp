@@ -26,8 +26,7 @@ static char *trimInPlace(char *s) {
 
 void formatDefaultApSsid(char *out, size_t outLen) {
   uint64_t mac = ESP.getEfuseMac();
-  snprintf(out, outLen, "Panda_Knomi_%02X%02X%02X%02X%02X%02X",
-           (unsigned)((mac >> 40) & 0xFF), (unsigned)((mac >> 32) & 0xFF), (unsigned)((mac >> 24) & 0xFF),
+  snprintf(out, outLen, "BambuTagger-FaceBuddy_%02X%02X%02X",
            (unsigned)((mac >> 16) & 0xFF), (unsigned)((mac >> 8) & 0xFF), (unsigned)(mac & 0xFF));
 }
 
@@ -113,11 +112,12 @@ static void sanitizeConfig(AppConfig &cfg) {
   WifiConfig &w = cfg.wifi;
   w.ssid[sizeof(w.ssid) - 1] = '\0';
   w.pass[sizeof(w.pass) - 1] = '\0';
-  if (!validHostname(w.hostname)) copyStr(w.hostname, sizeof(w.hostname), "bambutagger-knomi");
+  if (!validHostname(w.hostname)) copyStr(w.hostname, sizeof(w.hostname), "bambutagger-facebuddy");
   for (char *p = w.hostname; *p; p++) {
     if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
   }
   if (w.apSsid[0] == '\0') formatDefaultApSsid(w.apSsid, sizeof(w.apSsid));
+  else if (strncmp(w.apSsid, "Panda_Knomi_", 12) == 0) formatDefaultApSsid(w.apSsid, sizeof(w.apSsid));
   if (w.apPass[0] == '\0') copyStr(w.apPass, sizeof(w.apPass), "987654321");
   if (!validIpv4(w.apIp)) copyStr(w.apIp, sizeof(w.apIp), "192.168.254.1");
 
@@ -149,7 +149,7 @@ void configDefaults(AppConfig &cfg) {
   d.reactionSeconds = UI_DEFAULT_REACTION_SECONDS;
 
   WifiConfig &w = cfg.wifi;
-  copyStr(w.hostname, sizeof(w.hostname), "bambutagger-knomi");
+  copyStr(w.hostname, sizeof(w.hostname), "bambutagger-facebuddy");
   w.apAlwaysOn = false;
   formatDefaultApSsid(w.apSsid, sizeof(w.apSsid));
   copyStr(w.apPass, sizeof(w.apPass), "987654321");
@@ -248,8 +248,9 @@ void configLoad(AppConfig &cfg) {
   }
   sanitizeConfig(cfg);
   // Migrate the old default network name from earlier builds.
-  if (strcmp(cfg.wifi.hostname, "knomi") == 0) {
-    copyStr(cfg.wifi.hostname, sizeof(cfg.wifi.hostname), "bambutagger-knomi");
+  if (strcmp(cfg.wifi.hostname, "knomi") == 0 ||
+      strcmp(cfg.wifi.hostname, "bambutagger-knomi") == 0) {
+    copyStr(cfg.wifi.hostname, sizeof(cfg.wifi.hostname), "bambutagger-facebuddy");
     configSave(cfg);
   }
 }

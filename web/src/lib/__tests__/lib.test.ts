@@ -141,7 +141,7 @@ describe('screen model', () => {
   });
 
   it('builds the setup screen with a scannable WiFi QR code', () => {
-    const m = buildScreenModel({ now, display, printer, forced: 'setup', network: { apSsid: 'Panda_Knomi_A1B2C3D4E5F6', apIp: '192.168.254.1' } });
+    const m = buildScreenModel({ now, display, printer, forced: 'setup', network: { apSsid: 'BambuTagger-FaceBuddy_A1B2C3', apIp: '192.168.254.1' } });
     expect(m.state).toBe('setup');
     expect(m.footer).toBe('192.168.254.1');
     expect(m.qr).not.toBeNull();

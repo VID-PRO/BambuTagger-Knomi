@@ -3,7 +3,7 @@
 #include "config.h"
 #include "printer.h"
 
-// Knomi-compatible screen model. Zero-initialised before filling so two
+// FaceBuddy-compatible screen model. Zero-initialised before filling so two
 // models can be compared with memcmp().
 struct ScreenModel {
   char state[24];        // boot, setup, wifi_connecting, printer_connecting, no_printer,

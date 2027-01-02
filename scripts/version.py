@@ -6,7 +6,7 @@ GitHub release built from tag v1.0.3 reports version 1.0.3 instead of a
 hard-coded constant (otherwise the web UI / OTA check never sees the update).
 
 Resolution order:
-  1. environment KNOMI_VERSION / BUILD_VERSION (set by the release workflow)
+  1. environment FACEBUDDY_VERSION / BUILD_VERSION (set by the release workflow)
   2. tag refs in GITHUB_REF / GITHUB_REF_NAME (GitHub Actions)
   3. exact git tag on HEAD, else nearest tag + "-dev"
   4. fallback "0.0.0-dev"
@@ -56,7 +56,7 @@ def _version_or_fail(raw: str) -> str:
 
 
 def detect() -> str:
-    for name in ("KNOMI_VERSION", "BUILD_VERSION"):
+    for name in ("FACEBUDDY_VERSION", "BUILD_VERSION"):
         raw = os.environ.get(name, "").strip()
         if raw and re.match(r"^[vV]?\d", raw):
             return _version_or_fail(raw)
@@ -84,7 +84,7 @@ def main() -> None:
     )
     if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
         OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"[version] Knomi firmware version: {ver}")
+    print(f"[version] FaceBuddy firmware version: {ver}")
 
 
 main()

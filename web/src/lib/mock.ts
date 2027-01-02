@@ -46,9 +46,9 @@ function demoConfig(): ConfigResponse {
     wifi: {
       ssid: 'Werkstatt-WLAN',
       passSet: true,
-      hostname: 'bambutagger-knomi',
+      hostname: 'bambutagger-facebuddy',
       apAlwaysOn: false,
-      apSsid: 'Panda_Knomi_A1B2C3D4E5F6',
+      apSsid: 'BambuTagger-FaceBuddy_A1B2C3',
       apPassSet: true,
       apIp: '192.168.254.1',
     },
@@ -62,9 +62,9 @@ function freshConfig(): ConfigResponse {
     wifi: {
       ssid: '',
       passSet: false,
-      hostname: 'bambutagger-knomi',
+      hostname: 'bambutagger-facebuddy',
       apAlwaysOn: true,
-      apSsid: 'Panda_Knomi_A1B2C3D4E5F6',
+      apSsid: 'BambuTagger-FaceBuddy_A1B2C3',
       apPassSet: true,
       apIp: '192.168.254.1',
     },
@@ -190,7 +190,7 @@ export class MockBackend implements Backend {
         delete m.overrides[slot];
       }
     }
-    m.log(0, 'I', 'BambuTagger-Knomi demo backend (Browser-Simulation)');
+    m.log(0, 'I', 'BambuTagger-FaceBuddy demo backend (Browser-Simulation)');
     m.log(0.4, 'I', 'Display GC9A01 240x240 bereit');
     m.log(0.8, 'I', 'WLAN verbunden: Werkstatt-WLAN (-58 dBm)');
     m.log(1.4, 'I', 'MQTT mit 192.168.1.50 verbunden');
@@ -392,7 +392,7 @@ export class MockBackend implements Backend {
 
     return {
       meta: {
-        name: 'BambuTagger-Knomi',
+        name: 'BambuTagger-FaceBuddy',
         version: '1.0.0-demo',
         build: 'Web-Demo',
         chip: 'ESP32-WROVER (Simulation)',
@@ -612,7 +612,7 @@ export class MockBackend implements Backend {
     this.log(0, 'I', 'Werkseinstellungen wiederhergestellt – Neustart');
     this.startedAt = Date.now() + 1800;
     setTimeout(() => {
-      this.log(0, 'I', 'BambuTagger-Knomi gestartet (Hotspot-Modus)');
+      this.log(0, 'I', 'BambuTagger-FaceBuddy gestartet (Hotspot-Modus)');
     }, 1900);
   }
 

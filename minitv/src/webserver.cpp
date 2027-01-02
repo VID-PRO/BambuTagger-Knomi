@@ -300,8 +300,8 @@ static void handleOtaPost() {
 }
 
 // ─────────────────────────── GitHub release OTA ───────────────────────────
-// Assets published by VID-PRO/BambuTagger-Knomi:
-//   firmware.bin            app image for Knomi (ESP32)
+// Assets published by VID-PRO/BambuTagger-FaceBuddy:
+//   firmware.bin            app image for FaceBuddy (ESP32)
 //   BambuTagger-MiniTV.bin  app image for the ESP8266 MiniTV (this firmware)
 struct MvReleaseInfo {
   bool ok = false;
@@ -343,7 +343,7 @@ static MvReleaseInfo mvFetchLatest() {
   HTTPClient http;
   http.setTimeout(15000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-Knomi/releases/latest")) {
+  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-FaceBuddy/releases/latest")) {
     r.error = "GitHub-Verbindung fehlgeschlagen.";
     return r;
   }

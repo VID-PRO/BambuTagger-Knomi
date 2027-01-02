@@ -2,7 +2,7 @@
 #include "logbuf.h"
 #include <esp_heap_caps.h>
 
-KnomiLcd lcd;
+FaceBuddyLcd lcd;
 
 static uint8_t s_brightness = 0;
 static lv_display_t *s_disp = nullptr;

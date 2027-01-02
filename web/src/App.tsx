@@ -17,7 +17,7 @@ import {
 import logoUrl from './assets/bambutagger.png';
 import { ConnectionPill, PreviewRail } from './components/PreviewRail';
 import { Button, Modal, TextField } from './components/ui';
-import { useKnomi } from './lib/store';
+import { useFaceBuddy } from './lib/store';
 import { DesignPage } from './pages/DesignPage';
 import { FirmwarePage } from './pages/FirmwarePage';
 import { NetworkPage } from './pages/NetworkPage';
@@ -57,7 +57,7 @@ function useRoute(): Route {
 }
 
 function Sidebar({ route, onConnect }: { route: Route; onConnect: () => void }) {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   return (
     <aside className="sidebar">
@@ -65,7 +65,7 @@ function Sidebar({ route, onConnect }: { route: Route; onConnect: () => void }) 
         <img src={logoUrl} className="brand-logo" alt="BambuTagger Logo" />
         <span className="brand-copy">
           <span className="brand-name">BambuTagger</span>
-          <span className="brand-sub">KNOMI</span>
+          <span className="brand-sub">FACEBUDDY</span>
         </span>
       </a>
 
@@ -83,7 +83,7 @@ function Sidebar({ route, onConnect }: { route: Route; onConnect: () => void }) 
           <div className="device-card-top">
             <span className={`conn-dot ${k.mode === 'demo' ? 'is-demo' : k.connected ? 'is-on' : 'is-off'}`} />
             <span className="device-card-title">
-              {k.mode === 'demo' ? 'Browser-Demo' : k.connected ? 'Knomi online' : 'Knomi getrennt'}
+              {k.mode === 'demo' ? 'Browser-Demo' : k.connected ? 'FaceBuddy online' : 'FaceBuddy getrennt'}
             </span>
           </div>
           {k.mode === 'demo' ? (
@@ -116,13 +116,13 @@ function Sidebar({ route, onConnect }: { route: Route; onConnect: () => void }) 
 }
 
 function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setUrl(k.mode === 'remote' && k.backend ? k.backend.baseUrl : 'http://bambutagger-knomi.local');
+      setUrl(k.mode === 'remote' && k.backend ? k.backend.baseUrl : 'http://bambutagger-facebuddy.local');
     }
   }, [open, k.mode, k.backend]);
 
@@ -139,7 +139,7 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Modal
       open={open}
-      title="Mit einem Knomi verbinden"
+      title="Mit einem FaceBuddy verbinden"
       onClose={onClose}
       footer={
         <>
@@ -159,17 +159,17 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
       }
     >
       <p className="card-text">
-        Öffne die Web-Oberfläche normalerweise direkt vom Knomi (<code>http://bambutagger-knomi.local</code> oder die IP-Adresse). Diese Demo-Oberfläche kann sich aber auch aus dem Browser mit einem Gerät im selben Netzwerk verbinden.
+        Öffne die Web-Oberfläche normalerweise direkt vom FaceBuddy (<code>http://bambutagger-facebuddy.local</code> oder die IP-Adresse). Diese Demo-Oberfläche kann sich aber auch aus dem Browser mit einem Gerät im selben Netzwerk verbinden.
       </p>
       <TextField
-        label="Adresse des Knomi"
+        label="Adresse des FaceBuddy"
         placeholder="http://192.168.1.87"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') void connect();
         }}
-        hint="Das Knomi muss im selben Netzwerk erreichbar sein und die Web-API (CORS) freigeben – ist bei dieser Firmware der Fall."
+        hint="Das FaceBuddy muss im selben Netzwerk erreichbar sein und die Web-API (CORS) freigeben – ist bei dieser Firmware der Fall."
         autoComplete="off"
         spellCheck={false}
       />
@@ -178,7 +178,7 @@ function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 function ToastHost() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   return (
     <div className="toast-host" aria-live="polite">
       {k.toasts.map((t) => (
@@ -197,7 +197,7 @@ function ToastHost() {
 }
 
 export default function App() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const route = useRoute();
   const [connectOpen, setConnectOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -215,7 +215,7 @@ export default function App() {
     return (
       <div className="splash">
         <img src={logoUrl} className="splash-logo" alt="BambuTagger Logo" />
-        <div className="splash-title">BambuTagger <span>KNOMI</span></div>
+        <div className="splash-title">BambuTagger <span>FACEBUDDY</span></div>
         <div className="splash-sub">Verbinde mit deinem Display …</div>
         <div className="splash-bar"><i /></div>
       </div>
@@ -263,7 +263,7 @@ export default function App() {
             <img src={logoUrl} className="brand-logo" alt="BambuTagger Logo" />
             <span className="brand-copy">
               <span className="brand-name">BambuTagger</span>
-              <span className="brand-sub">KNOMI</span>
+              <span className="brand-sub">FACEBUDDY</span>
             </span>
           </a>
           <ConnectionPill />
@@ -293,7 +293,7 @@ export default function App() {
           <div className="demo-banner is-offline">
             <span className="demo-banner-dot" />
             <span className="demo-banner-text">
-              <strong>Verbindung unterbrochen:</strong> {k.lastError || 'Das Knomi antwortet nicht.'} Die Seite verbindet sich automatisch wieder.
+              <strong>Verbindung unterbrochen:</strong> {k.lastError || 'Das FaceBuddy antwortet nicht.'} Die Seite verbindet sich automatisch wieder.
             </span>
           </div>
         )}
@@ -310,7 +310,7 @@ export default function App() {
         </div>
 
         <footer className="site-footer">
-          <span>© 2026 BambuTagger · BambuTagger-Knomi v{k.status.meta.version}</span>
+          <span>© 2026 BambuTagger · BambuTagger-FaceBuddy v{k.status.meta.version}</span>
           <span className="footer-sep">·</span>
           <a href="https://www.bambutagger.de" target="_blank" rel="noreferrer">bambutagger.de</a>
           <span className="footer-sep">·</span>

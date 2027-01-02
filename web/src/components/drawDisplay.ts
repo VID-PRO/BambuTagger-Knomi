@@ -662,7 +662,7 @@ function drawPrintingLike(ctx: CanvasRenderingContext2D, m: ScreenModel, theme: 
     }
   }
 
-  // Header: job name + "Plate N" below it, alternating every 5 s with a Knomi
+  // Header: job name + "Plate N" below it, alternating every 5 s with a FaceBuddy
   // system error notice while one is active (mirrors the device).
   const showNotice = Boolean(m.notice) && Math.floor(t / 5000) % 2 === 1;
   if (showNotice) {

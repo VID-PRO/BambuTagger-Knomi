@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import { uiSpec } from '../generated/uiSpec';
 import { PREVIEW_STATE_LABELS } from '../lib/format';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import { RoundDisplay } from './RoundDisplay';
 import { Badge, Spinner } from './ui';
 
@@ -44,15 +44,15 @@ export function stateNameDe(model: { state: string; reaction: string } | null): 
 }
 
 export function ConnectionPill() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   if (k.mode === 'demo') return <Badge tone="warning" dot>DEMO-MODUS</Badge>;
   if (!k.connected) return <Badge tone="danger" dot>GETRENNT</Badge>;
-  return <Badge tone="accent" dot>{k.mode === 'remote' ? 'REMOTE ONLINE' : 'KNOMI ONLINE'}</Badge>;
+  return <Badge tone="accent" dot>{k.mode === 'remote' ? 'REMOTE ONLINE' : 'FACEBUDDY ONLINE'}</Badge>;
 }
 
 /** The large round display mockup with bezel. */
 export function PreviewStage({ size = 292, fps = 30 }: { size?: number; fps?: number }) {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const model = k.previewModel;
   const override = model ? k.status?.reactions.overrides[model.reaction] : undefined;
   if (!model) {
@@ -86,7 +86,7 @@ export function PreviewStage({ size = 292, fps = 30 }: { size?: number; fps?: nu
 
 /** Sticky right-hand preview card (also used in the mobile drawer). */
 export function PreviewRail({ compact = false }: { compact?: boolean }) {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const model = k.previewModel;
   const forced = model?.forced ?? null;
 
@@ -150,10 +150,10 @@ export function PreviewRail({ compact = false }: { compact?: boolean }) {
           {forced
             ? k.mode === 'demo'
               ? 'Simulierte Vorschau – so würde dein Display diesen Zustand zeigen.'
-              : 'Wird gerade auf dem Panda Knomi angezeigt.'
+              : 'Wird gerade auf dem FaceBuddy angezeigt.'
             : k.mode === 'demo'
-              ? 'Live-Simulation im Browser. Über „Gerät verbinden“ spiegelst du ein echtes Knomi.'
-              : 'Spiegelt das Display deines Panda Knomi in Echtzeit.'}
+              ? 'Live-Simulation im Browser. Über „Gerät verbinden“ spiegelst du ein echtes FaceBuddy.'
+              : 'Spiegelt das Display deines FaceBuddy in Echtzeit.'}
         </p>
       </div>
     </aside>

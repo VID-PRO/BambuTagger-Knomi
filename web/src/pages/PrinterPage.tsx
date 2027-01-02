@@ -4,11 +4,11 @@ import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, MetaRow, TextField } from '../components/ui';
 import { reactionLabelDe, relativeAge, stateLabelDe } from '../lib/format';
 import { resolveReaction } from '../lib/screen';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import type { DiscoveredPrinter } from '../lib/types';
 
 export function PrinterPage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   const cfg = k.config?.printer;
 
@@ -139,7 +139,7 @@ export function PrinterPage() {
             )}
           </>
         ) : (
-          <Callout tone="info" title="So findet dein Knomi den Drucker">
+          <Callout tone="info" title="So findet dein FaceBuddy den Drucker">
             Nach dem Speichern verbindet sich das Display per verschlüsseltem MQTT (Port 8883) mit dem Drucker. Dafür wird der Zugangscode aus dem LAN-Only-Modus benötigt.
           </Callout>
         )}
@@ -192,7 +192,7 @@ export function PrinterPage() {
               placeholder="z. B. 192.168.1.50"
               value={previewHost}
               onChange={(e) => setPreviewHost(e.target.value)}
-              hint="Direkte IP des Druckers für das Vorschaubild im Hintergrund der Druckt-Ansicht. Leer lassen, wenn das Knomi direkt mit dem Drucker spricht; bei Gateway/Bifrost hier die Drucker-IP eintragen."
+              hint="Direkte IP des Druckers für das Vorschaubild im Hintergrund der Druckt-Ansicht. Leer lassen, wenn das FaceBuddy direkt mit dem Drucker spricht; bei Gateway/Bifrost hier die Drucker-IP eintragen."
               autoComplete="off"
               spellCheck={false}
             />
@@ -216,7 +216,7 @@ export function PrinterPage() {
               <span className="help-icon"><ShieldCheck size={16} /></span>
               <div>
                 <strong>Bleibt alles lokal?</strong>
-                <span className="muted small">Ja. Das Knomi liest nur Statusdaten über den lokalen MQTT-Broker des Druckers und benötigt keine Cloud-Anmeldung.</span>
+                <span className="muted small">Ja. Das FaceBuddy liest nur Statusdaten über den lokalen MQTT-Broker des Druckers und benötigt keine Cloud-Anmeldung.</span>
               </div>
             </div>
           </div>

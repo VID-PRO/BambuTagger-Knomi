@@ -8,14 +8,14 @@ import './styles.css';
 import logoUrl from './assets/bambutagger.png';
 import App from './App';
 import { preloadDisplayLogo } from './components/drawDisplay';
-import { KnomiProvider } from './lib/store';
+import { FaceBuddyProvider } from './lib/store';
 
 preloadDisplayLogo(logoUrl);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <KnomiProvider>
+    <FaceBuddyProvider>
       <App />
-    </KnomiProvider>
+    </FaceBuddyProvider>
   </React.StrictMode>,
 );

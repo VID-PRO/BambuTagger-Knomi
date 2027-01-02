@@ -72,7 +72,7 @@ void BambuClient::configure(const PrinterConfig &cfg, const char *clientName) {
   snprintf(_subTopic, sizeof(_subTopic), "device/%s/report", cfg.serial);
   snprintf(_pubTopic, sizeof(_pubTopic), "device/%s/request", cfg.serial);
   snprintf(_clientId, sizeof(_clientId), "%s",
-           (clientName && clientName[0] != '\0') ? clientName : "bambutagger-knomi");
+           (clientName && clientName[0] != '\0') ? clientName : "bambutagger-facebuddy");
 
   if (!_bufferConfigured) {
     // Large pushall frames (X1C with 4 AMS ~26 KB, H2D up to ~50 KB) need a big RX buffer.

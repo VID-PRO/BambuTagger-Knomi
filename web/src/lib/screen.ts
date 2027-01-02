@@ -317,7 +317,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
 
   // ---- forced previews ----------------------------------------------------
   if (forced) {
-    const apSsid = network.apSsid || 'Panda_Knomi_A1B2C3D4E5F6';
+    const apSsid = network.apSsid || 'BambuTagger-FaceBuddy_A1B2C3';
     const apPass = '987654321';
     const apIp = network.apIp || '192.168.254.1';
     switch (forced) {
@@ -362,7 +362,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
           busy: false,
           title: 'No printer',
           subtitle: 'Open the web UI',
-          footer: `http://${network.hostname || 'bambutagger-knomi'}.local`,
+          footer: `http://${network.hostname || 'bambutagger-facebuddy'}.local`,
         };
       case 'ota':
         return {
@@ -383,7 +383,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
           statusTone: 'accent',
           busy: true,
           title: 'BambuTagger',
-          subtitle: 'KNOMI',
+          subtitle: 'FACEBUDDY',
           footer: `v${version}`,
         };
       case 'sleep':
@@ -403,7 +403,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
       }
     }
     if (network.mode === 'offline' || (network.mode === 'ap' && !sta)) {
-      const apSsid = network.apSsid || 'Panda_Knomi_A1B2C3D4E5F6';
+      const apSsid = network.apSsid || 'BambuTagger-FaceBuddy_A1B2C3';
       return {
         ...base,
         state: 'setup',
@@ -435,7 +435,7 @@ export function buildScreenModel(opts: BuildScreenOptions): ScreenModel {
         busy: false,
         title: 'No printer',
         subtitle: 'Open the web UI',
-        footer: `http://${network.hostname || 'bambutagger-knomi'}.local`,
+        footer: `http://${network.hostname || 'bambutagger-facebuddy'}.local`,
       };
     }
     if (printer.link === 'connecting' || printer.link === 'error') {

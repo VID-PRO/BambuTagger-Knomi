@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 12 px
  * Bpp: 4
- * Opts: --font D:\BambuTagger\BambuTagger-Knomi\assets\fonts\Poppins-SemiBold.ttf --size 12 --bpp 4 --format lvgl --lv-include lvgl.h --lv-font-name poppins_12 --range 0x20-0x7E --range 0xB0 --range 0xB7 --range 0xC0-0xFF --symbols …–—‘’“”• -o D:\BambuTagger\BambuTagger-Knomi\src\fonts\poppins_12.c
+ * Opts: --font D:\BambuTagger\BambuTagger-FaceBuddy\assets\fonts\Poppins-SemiBold.ttf --size 12 --bpp 4 --format lvgl --lv-include lvgl.h --lv-font-name poppins_12 --range 0x20-0x7E --range 0xB0 --range 0xB7 --range 0xC0-0xFF --symbols …–—‘’“”• -o D:\BambuTagger\BambuTagger-FaceBuddy\src\fonts\poppins_12.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

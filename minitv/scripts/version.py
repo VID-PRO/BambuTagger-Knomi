@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """PlatformIO extra script: inject the MiniTV firmware version from the release tag.
 
-Writes src/build_version.h (MINITV_VERSION) before every build. The Knomi
+Writes src/build_version.h (MINITV_VERSION) before every build. The FaceBuddy
 release workflow builds the MiniTV image in the same job and sets
-KNOMI_VERSION=<tag>; standalone builds fall back to git tags.
+FACEBUDDY_VERSION=<tag>; standalone builds fall back to git tags.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _version_or_fail(raw: str) -> str:
 
 
 def detect() -> str:
-    for name in ("MINITV_VERSION", "KNOMI_VERSION", "BUILD_VERSION"):
+    for name in ("MINITV_VERSION", "FACEBUDDY_VERSION", "BUILD_VERSION"):
         raw = os.environ.get(name, "").strip()
         if raw and re.match(r"^[vV]?\d", raw):
             return _version_or_fail(raw)

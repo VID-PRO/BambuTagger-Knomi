@@ -40,7 +40,7 @@ export interface ScreenModel {
   title: string;
   subtitle: string;
   footer: string;
-  /** Knomi system notice (camera/preview error) shown in the printing view. */
+  /** FaceBuddy system notice (camera/preview error) shown in the printing view. */
   notice?: string;
   qr: string[] | null;
   otaProgress: number;

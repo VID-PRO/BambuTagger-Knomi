@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Globe, Lock, RefreshCw, Router, Save, Signal, Wifi, WifiOff } from 'lucide-react';
 import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, MetaRow, TextField, Toggle } from '../components/ui';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import type { WifiNetwork } from '../lib/types';
 
 function signalBars(rssi: number) {
@@ -32,7 +32,7 @@ function validIp(ip: string): boolean {
 const HOST_RE = /^[A-Za-z][A-Za-z0-9-]{2,31}$/;
 
 export function NetworkPage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   const w = k.config?.wifi;
 
@@ -142,7 +142,7 @@ export function NetworkPage() {
             Verbunden. <span className="accent">Und immer erreichbar.</span>
           </>
         }
-        lead="Das Panda Knomi arbeitet im 2,4-GHz-WLAN. Fällt dein Heimnetz aus, schaltet es automatisch seinen eigenen Hotspot frei, damit du es weiter konfigurieren kannst."
+        lead="Der FaceBuddy arbeitet im 2,4-GHz-WLAN. Fällt dein Heimnetz aus, schaltet er automatisch seinen eigenen Hotspot frei, damit du ihn weiter konfigurieren kannst."
       />
 
       <Card eyebrow="AKTUELLER STATUS" title={n.staConnected ? n.ssid || 'WLAN verbunden' : n.mode === 'ap' ? 'Hotspot-Modus' : 'Verbinde mit WLAN …'} action={n.staConnected ? <Badge tone="success" dot>WLAN verbunden</Badge> : <Badge tone="warning" dot>{n.mode === 'ap' ? 'Einrichtungsmodus' : 'Verbinde …'}</Badge>}>
@@ -168,13 +168,13 @@ export function NetworkPage() {
           <MetaRow label="Modus" value={n.mode === 'sta' ? 'Nur WLAN (STA)' : n.mode === 'ap_sta' ? 'WLAN + Hotspot (AP+STA)' : n.mode === 'ap' ? 'Nur Hotspot (AP)' : 'Offline'} />
         </div>
         {!n.staConnected && n.mode !== 'sta' && (
-          <Callout tone="info" title="So erreichst du das Knomi im Hotspot-Modus">
+          <Callout tone="info" title="So erreichst du das FaceBuddy im Hotspot-Modus">
             Verbinde dein Gerät mit dem WLAN <strong>{n.apSsid}</strong> (Standardpasswort <code>987654321</code>, falls nicht geändert) und öffne <code>http://{n.apIp}</code> im Browser.
           </Callout>
         )}
         {n.staConnected && n.apActive && (
           <Callout tone="info" title="Hotspot ist zusätzlich aktiv">
-            Das Knomi strahlt weiterhin <strong>{n.apSsid}</strong> auf <code>{n.apIp}</code> aus. Du kannst den Hotspot unten deaktivieren – bei WLAN-Problemen schaltet sich das Knomi automatisch wieder darüber frei.
+            Das FaceBuddy strahlt weiterhin <strong>{n.apSsid}</strong> auf <code>{n.apIp}</code> aus. Du kannst den Hotspot unten deaktivieren – bei WLAN-Problemen schaltet sich das FaceBuddy automatisch wieder darüber frei.
           </Callout>
         )}
       </Card>
@@ -245,13 +245,13 @@ export function NetworkPage() {
           </div>
         </Card>
 
-        <Card eyebrow="HOSTNAME" title="Name im Netzwerk" subtitle="Unter diesem Namen erreichst du das Knomi per mDNS im Browser.">
+        <Card eyebrow="HOSTNAME" title="Name im Netzwerk" subtitle="Unter diesem Namen erreichst du das FaceBuddy per mDNS im Browser.">
           <TextField
             label="Hostname"
             value={hostname}
             onChange={(e) => setHostname(e.target.value.toLowerCase())}
             error={hostTouched ? hostError : undefined}
-            hint={`Aufrufbar unter http://${hostname || 'bambutagger-knomi'}.local`}
+            hint={`Aufrufbar unter http://${hostname || 'bambutagger-facebuddy'}.local`}
             autoComplete="off"
             spellCheck={false}
           />
@@ -312,7 +312,7 @@ export function NetworkPage() {
           </Callout>
         )}
         <div className="inline-flex gap-sm muted small">
-          <WifiOff size={14} /> Tipp: Bei Gastnetzwerken muss die Geräte-Kommunikation erlaubt sein, damit das Knomi den Drucker erreicht.
+          <WifiOff size={14} /> Tipp: Bei Gastnetzwerken muss die Geräte-Kommunikation erlaubt sein, damit das FaceBuddy den Drucker erreicht.
         </div>
       </Card>
     </>

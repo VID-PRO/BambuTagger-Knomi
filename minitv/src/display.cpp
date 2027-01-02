@@ -21,7 +21,7 @@ struct ThemeDef {
   uint32_t bg, accent, accent2, text, muted, track, success, warning, danger;
 };
 
-// Same palettes as BambuTagger-Knomi (include/ui_spec.h).
+// Same palettes as BambuTagger-FaceBuddy (include/ui_spec.h).
 static const ThemeDef kThemes[] = {
   { "mint",   "Mint",        0x05100C, 0x2BD1A7, 0x8EF5DC, 0xF4F7F6, 0x8FA8A0, 0x17332B, 0x2BD1A7, 0xF5B955, 0xFF6B7A },
   { "aurora", "Aurora",      0x050816, 0x22D3EE, 0x818CF8, 0xF8FAFC, 0x8FA3C4, 0x1B2942, 0x34D399, 0xFBBF24, 0xFB7185 },

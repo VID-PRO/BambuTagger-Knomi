@@ -92,7 +92,7 @@ void applyWifiConfig(const AppConfig &cfg, uint32_t now) {
     // WiFi.mode(WIFI_STA) only when STA transitions off -> on. Since setup()
     // already enabled STA and applyWifiConfig() may run while STA is already
     // active (e.g. hostname changed in the web UI), set the netif hostname
-    // directly so DHCP always announces "bambutagger-knomi" instead of the
+    // directly so DHCP always announces "bambutagger-facebuddy" instead of the
     // framework default "esp32-XXXX".
     WiFi.setHostname(w.hostname);
     esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");

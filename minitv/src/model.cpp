@@ -345,7 +345,7 @@ void modelBuild(ScreenModel &m, const AppConfig &cfg, const PrinterStatus &liveS
       } else {
         applyTone(m, "danger");
         m.busy = false;
-        // Translate the client's compact error detail into Knomi-style copy.
+        // Translate the client's compact error detail into FaceBuddy-style copy.
         if (strstr(link.detail, "rc=4") || strstr(link.detail, "rc=5") ||
             strstr(link.detail, "uthorized") || strstr(link.detail, "credentials")) {
           setStr(m.title, sizeof(m.title), "Access denied");

@@ -135,7 +135,7 @@ void fillConfigJson(const AppConfig &cfg, JsonDocument &doc) {
 }
 
 void addMetaJson(JsonObject o) {
-  o["name"] = "BambuTagger-Knomi";
+  o["name"] = "BambuTagger-FaceBuddy";
   o["version"] = KNOMI_BUILD_VERSION;
   o["build"] = String(__DATE__) + " " + __TIME__;
   char chip[56];
@@ -659,7 +659,7 @@ void handleWifiScan() {
 void handlePrinterScan() {
   NetInfo net;
   stateCopyNet(net);
-  if (!net.staConnected) return sendError(409, "Das Knomi ist nicht mit einem WLAN verbunden.");
+  if (!net.staConnected) return sendError(409, "Das FaceBuddy ist nicht mit einem WLAN verbunden.");
   DiscoveredPrinter found[8];
   size_t n = discoveryScan(found, 8, 3200);
   JsonDocument doc;
@@ -1103,11 +1103,11 @@ static GhReleaseInfo ghFetchLatestRelease() {
   HTTPClient http;
   http.setTimeout(12000);
   http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
-  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-Knomi/releases/latest")) {
+  if (!http.begin(client, "https://api.github.com/repos/VID-PRO/BambuTagger-FaceBuddy/releases/latest")) {
     r.error = "GitHub-Verbindung fehlgeschlagen.";
     return r;
   }
-  http.addHeader("User-Agent", "BambuTagger-Knomi");
+  http.addHeader("User-Agent", "BambuTagger-FaceBuddy");
   http.addHeader("Accept", "application/vnd.github+json");
   int code = http.GET();
   if (code != 200) {
@@ -1195,7 +1195,7 @@ void handleOtaGithub() {
     failOta("Download-Verbindung fehlgeschlagen");
     return sendError(502, s_otaUp.error);
   }
-  http.addHeader("User-Agent", "BambuTagger-Knomi");
+  http.addHeader("User-Agent", "BambuTagger-FaceBuddy");
   int code = http.GET();
   if (code != 200) {
     http.end();

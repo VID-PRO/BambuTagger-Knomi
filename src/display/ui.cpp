@@ -148,7 +148,7 @@ uint32_t s_thumbRev = 0xFFFFFFFF;
 constexpr uint32_t BG_PHASE_MS = 5000;   // 5 s preview, 5 s live camera
 bool s_bgAlternate = false;
 uint32_t s_bgPhaseStart = 0;
-// Print view header: job name + plate number alternate with a Knomi system
+// Print view header: job name + plate number alternate with a FaceBuddy system
 // error notice every 5 s while an error is active.
 constexpr uint32_t NOTICE_PHASE_MS = 5000;
 bool s_noticeAlt = false;
@@ -1111,7 +1111,7 @@ void buildUi(const Palette &pal) {
 // ---------------------------------------------------------------- refresh views
 
 // Header of the printing view: either the job name with "Plate N" below it,
-// or - while a Knomi system error is active - the amber notice line.
+// or - while a FaceBuddy system error is active - the amber notice line.
 void applyPrintHeader(const ScreenModel &m, bool showNotice) {
   if (!p_job || !p_plate) return;
   const Palette &pal = s_pal;
@@ -1834,7 +1834,7 @@ void uiLoop() {
     }
   }
 
-  // --- print view header: job name + plate number alternate with a Knomi
+  // --- print view header: job name + plate number alternate with a FaceBuddy
   //     system error notice every 5 s while an error is active
   bool hasNotice = printLike && s_model.notice[0] != '\0';
   bool showNotice = false;

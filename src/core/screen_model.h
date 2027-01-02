@@ -81,7 +81,7 @@ struct ScreenModel {
   char title[32];
   char subtitle[128];
   char footer[44];
-  char notice[48];   // Knomi system notice (camera/preview errors) shown in the printing view
+  char notice[48];   // FaceBuddy system notice (camera/preview errors) shown in the printing view
   QrBits qr;
   int otaProgress;
   bool showTemps;

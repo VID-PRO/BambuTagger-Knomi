@@ -132,7 +132,7 @@ size_t fetchHttpPreview(const char *host, uint8_t *out, size_t maxBytes) {
   if (!client.connect(host, 80)) return 0;
   char req[224];
   snprintf(req, sizeof(req),
-           "GET /i1/get_preview.png HTTP/1.1\r\nHost: %s\r\nUser-Agent: BambuTagger-Knomi/1.0\r\n"
+           "GET /i1/get_preview.png HTTP/1.1\r\nHost: %s\r\nUser-Agent: BambuTagger-FaceBuddy/1.0\r\n"
            "Accept: image/png,image/*\r\nConnection: close\r\n\r\n",
            host);
   client.write((const uint8_t *)req, strlen(req));

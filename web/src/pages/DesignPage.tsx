@@ -4,7 +4,7 @@ import { PageHeader, PageLoading } from '../components/PageHeader';
 import { RoundDisplay } from '../components/RoundDisplay';
 import { Button, Card, Segmented, Slider, Toggle } from '../components/ui';
 import { buildScreenModel, demoPrinterFor } from '../lib/screen';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import { accentPresets, resolveTheme, themes } from '../lib/themes';
 import type { DisplayConfig } from '../lib/types';
 
@@ -46,7 +46,7 @@ const DIM_OPTIONS: { value: number; label: string }[] = [
 ];
 
 export function DesignPage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   const d = k.config?.display;
   // Wall clock for the theme previews (device `nowMs` is only its uptime in ms).

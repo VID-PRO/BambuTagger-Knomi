@@ -7,7 +7,7 @@ import { Badge, Button, Callout, Card, ProgressBar, Slider } from '../components
 import { formatBytes } from '../lib/format';
 import { inspectGif, type GifInfo } from '../lib/gif';
 import { buildScreenModel, demoPrinterFor } from '../lib/screen';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import type { DisplayConfig } from '../lib/types';
 
 const REACTIONS = uiSpec.reactions;
@@ -44,7 +44,7 @@ interface StagedFile {
 }
 
 export function ReactionsPage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   const cfg = k.config;
   const [slot, setSlot] = useState<ReactionId>('printing');

@@ -396,7 +396,7 @@ void screenModelInit(ScreenModel &out) {
   setStr(out.status, sizeof(out.status), "BOOTING");
   applyTone(out, "accent");
   setStr(out.title, sizeof(out.title), "BambuTagger");
-  setStr(out.subtitle, sizeof(out.subtitle), "KNOMI");
+  setStr(out.subtitle, sizeof(out.subtitle), "FACEBUDDY");
   out.busy = true;
   out.showTemps = true;
   out.showJob = true;
@@ -430,8 +430,8 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       setStr(m.state, sizeof(m.state), "setup");
       setStr(m.status, sizeof(m.status), "SETUP MODE");
       applyTone(m, "accent");
-      buildWifiQrBits(net.apSsid[0] ? net.apSsid : "Panda_Knomi_A1B2C3D4E5F6", ctx.cfg->wifi.apPass, m.qr);
-      setStr(m.subtitle, sizeof(m.subtitle), net.apSsid[0] ? net.apSsid : "Panda_Knomi_A1B2C3D4E5F6");
+      buildWifiQrBits(net.apSsid[0] ? net.apSsid : "BambuTagger-FaceBuddy_A1B2C3", ctx.cfg->wifi.apPass, m.qr);
+      setStr(m.subtitle, sizeof(m.subtitle), net.apSsid[0] ? net.apSsid : "BambuTagger-FaceBuddy_A1B2C3");
       setStr(m.footer, sizeof(m.footer), net.apIp[0] ? net.apIp : "192.168.254.1");
       return;
     }
@@ -465,7 +465,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       setStr(m.title, sizeof(m.title), "No printer");
       setStr(m.subtitle, sizeof(m.subtitle), "Open the web UI");
       char f[44];
-      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-knomi");
+      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-facebuddy");
       setStr(m.footer, sizeof(m.footer), f);
       return;
     }
@@ -485,7 +485,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       applyTone(m, "accent");
       m.busy = true;
       setStr(m.title, sizeof(m.title), "BambuTagger");
-      setStr(m.subtitle, sizeof(m.subtitle), "KNOMI");
+      setStr(m.subtitle, sizeof(m.subtitle), "FACEBUDDY");
       char f[24];
       snprintf(f, sizeof(f), "v%s", ctx.version ? ctx.version : "1.0.0");
       setStr(m.footer, sizeof(m.footer), f);
@@ -528,7 +528,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
       setStr(m.title, sizeof(m.title), "No printer");
       setStr(m.subtitle, sizeof(m.subtitle), "Open the web UI");
       char f[44];
-      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-knomi");
+      snprintf(f, sizeof(f), "http://%s.local", net.hostname[0] ? net.hostname : "bambutagger-facebuddy");
       setStr(m.footer, sizeof(m.footer), f);
       return;
     }
@@ -611,7 +611,7 @@ void screenModelBuild(const ScreenContext &ctx, ScreenModel &m) {
     m.progress = finished ? 100 : (p.progress < 0 ? 0 : p.progress > 100 ? 100 : p.progress);
     if (finished) setStr(m.eta, sizeof(m.eta), "Print complete");
     else formatEta(m.eta, sizeof(m.eta), p.remainingMin);
-    // Knomi system error notices (camera/preview unreachable) are shown in
+    // FaceBuddy system error notices (camera/preview unreachable) are shown in
     // place of the job name line while the error persists.
     if (ctx.camError && ctx.thumbError) setStr(m.notice, sizeof(m.notice), "Kamera & Vorschau offline");
     else if (ctx.camError) setStr(m.notice, sizeof(m.notice), "Kamera nicht erreichbar");

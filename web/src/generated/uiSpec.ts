@@ -2,7 +2,7 @@
 /* eslint-disable */
 export const uiSpec = {
   "version": 1,
-  "name": "BambuTagger-Knomi",
+  "name": "BambuTagger-FaceBuddy",
   "resolution": {
     "width": 240,
     "height": 240

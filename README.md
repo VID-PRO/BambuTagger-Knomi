@@ -2,7 +2,7 @@
   <img src="Logo/klein.png" alt="BambuTagger" width="220">
 </p>
 
-<h1 align="center">BambuTagger-Knomi</h1>
+<h1 align="center">BambuTagger-FaceBuddy</h1>
 
 <p align="center">
   <strong>Modern firmware for the BIGTREETECH Panda Knomi display</strong><br>
@@ -21,7 +21,7 @@
 **English** | [Deutsch](README-de.md)
 
 <p align="center">
-  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-Knomi web interface: overview with live preview of the round display" width="760"></a><br>
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" alt="BambuTagger-FaceBuddy web interface: overview with live preview of the round display" width="760"></a><br>
   <sub><b>Web UI · Overview</b> — Live preview of the round display with state chips, controls and status bar.</sub>
 </p>
 
@@ -127,7 +127,7 @@ The screenshots are rendered from the web preview and match the 240 × 240 on-de
 
 ## What's new?
 
-The stock firmware of the Panda Knomi shows GIFs for fixed states. **BambuTagger-Knomi** keeps this idea but rethinks it:
+The stock firmware of the Panda Knomi shows GIFs for fixed states. **BambuTagger-FaceBuddy** keeps this idea but rethinks it:
 
 | Area | Details |
 | --- | --- |
@@ -136,11 +136,11 @@ The stock firmware of the Panda Knomi shows GIFs for fixed states. **BambuTagger
 | **16 reaction slots** | Every state (Idle, Preparing, Heating nozzle, Heating bed, Homing, Leveling, Cleaning nozzle, Calibration, Filament change/load/unload, Cooling chamber, Printing, Paused, Finished, Failed) has a built-in animated vector reaction |
 | **Custom GIFs** | Every reaction can be replaced by a custom GIF: select, **preview before applying**, use, or reset to the built-in reaction at any time. Validation in the browser **and** on the device (GIF header, max. 240 × 240 px, 1.5 MB per GIF, 3 MB total) |
 | **Live camera alternating** | In the printing view, the image in the progress ring alternates every 5 seconds between the print job preview image and a current camera image from the printer (JPEG still via the TLS service on port 6000, `mem:/26`, like the "Printer Preview" in Bambu Studio). If the printer is not running or the camera is unreachable, the preview image remains visible. The web live preview also shows the alternation |
-| **Error messages on the display** | Printer errors (HMS and `print_error` codes) are shown with German plain text from the P2S HMS database (model 22E, `scripts/gen_hms.py`) – multi-line in the error view. Knomi system errors (camera unreachable, preview unavailable) cycle in the printing view every 5 seconds with the job name (below it "Plate N") as a yellow notice line until they are resolved |
+| **Error messages on the display** | Printer errors (HMS and `print_error` codes) are shown with German plain text from the P2S HMS database (model 22E, `scripts/gen_hms.py`) – multi-line in the error view. FaceBuddy system errors (camera unreachable, preview unavailable) cycle in the printing view every 5 seconds with the job name (below it "Plate N") as a yellow notice line until they are resolved |
 | **Live preview** | The web interface mirrors the real display in real time. Every state can be tested on the device with a click ("Test on display") |
 | **Demo mode** | Without hardware: the web app simulates an X1 Carbon including states, progress, temperatures and remaining time – ideal for trying out designs and reactions |
 | **Bambu Lab MQTT** | Local connection via TLS (port 8883, user `bblp`, access code), automatic reconnect, large push frames (64 KB buffer, X1C with 4 AMS / H2D), HMS errors, AMS filaments, pause / resume / cancel directly from the web interface |
-| **Guided setup** | SSDP network scan for printers, Wi-Fi scan, hotspot fallback with captive portal, mDNS (`http://bambutagger-knomi.local`), changeable hostname |
+| **Guided setup** | SSDP network scan for printers, Wi-Fi scan, hotspot fallback with captive portal, mDNS (`http://bambutagger-facebuddy.local`), changeable hostname |
 | **Maintenance** | OTA update directly in the browser, system log, reboot, factory settings (web or BOOT button 5 s) |
 | **German & responsive** | Fully German-language web interface, works on smartphone, tablet and desktop |
 
@@ -163,10 +163,10 @@ The firmware is designed for the **BIGTREETECH Panda Knomi** (ESP32-WROVER):
 
 
 > [!TIP]
-> **Tested on real hardware:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) on a Bambu Lab P2S – Wi-Fi, captive-portal hotspot, mDNS (`bambutagger-knomi.local`), MQTT/TLS, live status including AMS data, web interface, preview switching and GIF upload/reset on the device were verified.
+> **Tested on real hardware:** Panda Knomi (ESP32-D0WD-V3, 8 MB PSRAM) on a Bambu Lab P2S – Wi-Fi, captive-portal hotspot, mDNS (`bambutagger-facebuddy.local`), MQTT/TLS, live status including AMS data, web interface, preview switching and GIF upload/reset on the device were verified.
 
 > [!NOTE]
-> **ESP Mini TV / SmallTV (ESP8266):** For the small 240×240 display with ESP-12F (4 MB flash, no buttons), there is the slim, standalone Knomi port **[minitv/](minitv/README.md)** – with the same Knomi look in a square layout, direct MQTT/TLS connection to the printer and web configuration including live preview.
+> **ESP Mini TV / SmallTV (ESP8266):** For the small 240×240 display with ESP-12F (4 MB flash, no buttons), there is the slim, standalone FaceBuddy port **[minitv/](minitv/README.md)** – with the same FaceBuddy look in a square layout, direct MQTT/TLS connection to the printer and web configuration including live preview.
 
 ---
 
@@ -177,7 +177,7 @@ The firmware is designed for the **BIGTREETECH Panda Knomi** (ESP32-WROVER):
 1. Download the release file `firmware.bin` (app image).
 2. Open the web interface of your Panda Knomi (stock firmware), e.g. `http://pandaknomi.local`.
 3. Go to **Settings → Firmware Update**, select `firmware.bin` and start the update.
-4. After the reboot, BambuTagger-Knomi is running. Previous settings are not carried over – set up Wi-Fi and printer once again.
+4. After the reboot, BambuTagger-FaceBuddy is running. Previous settings are not carried over – set up Wi-Fi and printer once again.
 
 ### Option B: USB-C / serial (initial installation or from stock restore)
 
@@ -185,11 +185,11 @@ Prerequisite: PlatformIO (`pip install platformio`) or `esptool.py`.
 
 ```bash
 # 1. Clone the repository and build the firmware
-git clone <repo-url> BambuTagger-Knomi
-cd BambuTagger-Knomi
+git clone <repo-url> BambuTagger-FaceBuddy
+cd BambuTagger-FaceBuddy
 pio run -e panda_knomi
 
-# 2. Connect the Knomi in download mode: hold the BOOT button, connect USB-C
+# 2. Connect the FaceBuddy in download mode: hold the BOOT button, connect USB-C
 pio run -e panda_knomi -t upload --upload-port COM5   # adjust port (Linux: /dev/ttyUSB0)
 ```
 
@@ -211,42 +211,42 @@ python -m esptool --chip esp32 --port COM5 --baud 460800 \
   0x10000 .pio/build/panda_knomi/firmware.bin
 ```
 
-After flashing, briefly unplug the USB-C cable and plug it back in without holding BOOT so the new firmware starts. On Windows, the CH340 driver may be required for the USB-to-serial adapter. You can conveniently update an already running BambuTagger-Knomi firmware via **OTA** in the web interface (page *Firmware*).
+After flashing, briefly unplug the USB-C cable and plug it back in without holding BOOT so the new firmware starts. On Windows, the CH340 driver may be required for the USB-to-serial adapter. You can conveniently update an already running BambuTagger-FaceBuddy firmware via **OTA** in the web interface (page *Firmware*).
 
-### Option C: Factory image `BambuTagger-Knomi.bin` from a release
+### Option C: Factory image `BambuTagger-FaceBuddy.bin` from a release
 
-Every new GitHub release includes the finished factory image file **`BambuTagger-Knomi.bin`** (bootloader + partition table + firmware in one file, flashed from address `0x0`), the app image **`firmware.bin`** for GitHub one-click OTA in the web interface, and **`BambuTagger-MiniTV.bin`** for ESP8266 MiniTV OTA. It is built automatically by the GitHub Action *Release Firmware* and attached to the release.
+Every new GitHub release includes the finished factory image file **`BambuTagger-FaceBuddy.bin`** (bootloader + partition table + firmware in one file, flashed from address `0x0`), the app image **`firmware.bin`** for GitHub one-click OTA in the web interface, and **`BambuTagger-MiniTV.bin`** for ESP8266 MiniTV OTA. It is built automatically by the GitHub Action *Release Firmware* and attached to the release.
 
-1. Download `BambuTagger-Knomi.bin` from the [releases](https://github.com/VID-PRO/BambuTagger-Knomi/releases).
-2. Put the Knomi into download mode: hold the BOOT button, connect the USB-C cable, release BOOT.
+1. Download `BambuTagger-FaceBuddy.bin` from the [releases](https://github.com/VID-PRO/BambuTagger-FaceBuddy/releases).
+2. Put the FaceBuddy into download mode: hold the BOOT button, connect the USB-C cable, release BOOT.
 3. Flash the factory image:
 
    ```bash
    python -m esptool --chip esp32 --port COM5 --baud 460800 \
      --before no-reset --after hard-reset write-flash \
      --flash-mode dio --flash-freq 80m --flash-size 16MB \
-     0x0 BambuTagger-Knomi.bin
+     0x0 BambuTagger-FaceBuddy.bin
    ```
 
 4. Briefly unplug the USB-C cable and plug it back in without holding BOOT.
 
-The factory image contains no Wi-Fi or printer data – after flashing, the Knomi starts in hotspot mode (see *Initial setup*).
+The factory image contains no Wi-Fi or printer data – after flashing, the FaceBuddy starts in hotspot mode (see *Initial setup*).
 
 ---
 
 ## Initial setup
 
-1. After the first start (or after a factory reset), the Knomi opens its hotspot:
-   - **Wi-Fi:** `Panda_Knomi_xxxxxxxxxxxx` (the 12 characters are the MAC address)
+1. After the first start (or after a factory reset), the FaceBuddy opens its hotspot:
+   - **Wi-Fi:** `BambuTagger-FaceBuddy_xxxxxx` (the 6 characters are the MAC address)
    - **Password:** `987654321`
    - **Address:** `http://192.168.254.1`
    The display shows the same name, a Wi-Fi QR code to join and the address directly.
 2. Connect your smartphone or PC to the hotspot. The login page (captive portal) usually opens automatically – otherwise open `http://192.168.254.1` in a browser.
 3. **Network:** select Wi-Fi (2.4 GHz), enter the password, save. Then reconnect to your home network.
 4. **Printer:** On the *Printer* page, run "Scan network" or enter the IP address, serial number and access code (8 digits, from the printer's LAN-only mode) and save.
-5. Done! The Knomi is now reachable at `http://bambutagger-knomi.local` (or its IP address) and shows the print status.
+5. Done! The FaceBuddy is now reachable at `http://bambutagger-facebuddy.local` (or its IP address) and shows the print status.
 
-If the home Wi-Fi fails or the credentials are wrong, the Knomi automatically reopens its hotspot – so you can correct the Wi-Fi data at any time.
+If the home Wi-Fi fails or the credentials are wrong, the FaceBuddy automatically reopens its hotspot – so you can correct the Wi-Fi data at any time.
 
 ---
 
@@ -257,7 +257,7 @@ If the home Wi-Fi fails or the credentials are wrong, the Knomi automatically re
 | **Overview** | Live status (progress, remaining time, layer, nozzle, bed, chamber, speed, signal, HMS messages), AMS filaments, pause / resume / cancel, quick design switch, brightness; in demo mode a live simulation |
 | **Reactions** | Display mode (alternate reaction & status / reaction only / status display only), interval, memory usage, gallery of all 16 reaction slots and the reaction studio for uploading and previewing custom GIFs |
 | **Design** | 6 color themes, custom accent color, brightness, rotation 0°/180°, clock/24h, temperatures, job name, time zone, sleep mode |
-| **Printer** | Connection status, SSDP network scan, manual entry of IP, serial number, access code, display name and optional **preview IP** (direct printer IP for the background preview image, e.g. when the Knomi communicates with the printer via a gateway such as Panda Bifrost), help on finding the code |
+| **Printer** | Connection status, SSDP network scan, manual entry of IP, serial number, access code, display name and optional **preview IP** (direct printer IP for the background preview image, e.g. when the FaceBuddy communicates with the printer via a gateway such as Panda Bifrost), help on finding the code |
 | **Network** | Wi-Fi scan and switching, hostname, hotspot settings (always active, SSID, password, IP), current IP/mDNS info |
 | **Firmware** | Version, memory usage, OTA upload with progress, system log, reboot, factory settings |
 
@@ -271,9 +271,9 @@ The preview card on the right (on narrow screens via the **Preview** button at t
 
 ### Demo mode
 
-Without a connected Knomi (e.g. during local development or on a hosted build), the web app starts automatically in **demo mode**: a simulated X1 Carbon provides all states, and the *Overview* page contains controls for state, preparation step, progress, temperatures and remaining time. Custom GIFs are stored in the browser (IndexedDB) in demo mode and played in the preview.
+Without a connected FaceBuddy (e.g. during local development or on a hosted build), the web app starts automatically in **demo mode**: a simulated X1 Carbon provides all states, and the *Overview* page contains controls for state, preparation step, progress, temperatures and remaining time. Custom GIFs are stored in the browser (IndexedDB) in demo mode and played in the preview.
 
-Via **Connect device** (sidebar or demo banner), the demo interface can also connect to a real Knomi on the same network, e.g. `http://bambutagger-knomi.local`.
+Via **Connect device** (sidebar or demo banner), the demo interface can also connect to a real FaceBuddy on the same network, e.g. `http://bambutagger-facebuddy.local`.
 
 ---
 
@@ -343,7 +343,7 @@ All endpoints are under `/api/` and send CORS headers (`Access-Control-Allow-Ori
 | `POST /api/reactions/<slot>` | GIF upload (multipart, field `file`) |
 | `DELETE /api/reactions/<slot>` | Reset custom reaction |
 | `POST /api/ota` | Firmware upload (multipart, field `firmware`) |
-| `GET /api/ota/check` | Check latest GitHub release (`firmware.bin`, comparison with `KNOMI_VERSION`) |
+| `GET /api/ota/check` | Check latest GitHub release (`firmware.bin`, comparison with `FACEBUDDY_VERSION`) |
 | `POST /api/ota/github` | Download and install firmware from the GitHub release, then reboot |
 | `POST /api/system/reboot` / `POST /api/system/reset` | Reboot / factory settings (`{ "confirm": "RESET" }`) |
 | `GET /api/logs` | System log (ring buffer, 160 lines) |
@@ -396,14 +396,14 @@ npm run test:e2e -- <folder-with-test-files>   # optional end-to-end smoke test 
 | Workflow | Trigger | Result |
 | --- | --- | --- |
 | `.github/workflows/build.yml` | Push / pull request | Tests and build of the web app as well as the firmware (artifacts: `firmware.bin`, `bootloader.bin`, `partitions.bin`) |
-| `.github/workflows/release.yml` | New release (*published*) or manual | Builds the factory image **`BambuTagger-Knomi.bin`** (flashable from `0x0`, approx. 1.8 MB) and attaches it to the release; when started manually, it is available as a workflow artifact |
+| `.github/workflows/release.yml` | New release (*published*) or manual | Builds the factory image **`BambuTagger-FaceBuddy.bin`** (flashable from `0x0`, approx. 1.8 MB) and attaches it to the release; when started manually, it is available as a workflow artifact |
 
-**Publishing a new release:** GitHub → *Releases* → *Draft a new release* → set tag (e.g. `v1.0.1`) → *Publish release*. The *Release Firmware* action starts automatically, builds the firmware from the tag including the web app, and uploads `BambuTagger-Knomi.bin` as a release asset (`gh release upload ... --clobber`, so it can be safely replaced on a re-run).
+**Publishing a new release:** GitHub → *Releases* → *Draft a new release* → set tag (e.g. `v1.0.1`) → *Publish release*. The *Release Firmware* action starts automatically, builds the firmware from the tag including the web app, and uploads `BambuTagger-FaceBuddy.bin` as a release asset (`gh release upload ... --clobber`, so it can be safely replaced on a re-run).
 
 ## Project structure
 
 ```text
-BambuTagger-Knomi/
+BambuTagger-FaceBuddy/
 ├─ Logo/                     Branding (bambutagger.png, favicon, …)
 ├─ assets/fonts/             Poppins-SemiBold.ttf + OFL license
 ├─ boards/panda_knomi.json   PlatformIO board (ESP32-WROVER, 16 MB)
@@ -412,7 +412,7 @@ BambuTagger-Knomi/
 ├─ shared/ui-spec.json       Single source of truth: designs, reactions, limits
 ├─ .github/workflows/
 │  ├─ build.yml              CI: web tests + firmware build (push/PR)
-│  └─ release.yml            Release: build & attach factory image BambuTagger-Knomi.bin
+│  └─ release.yml            Release: build & attach factory image BambuTagger-FaceBuddy.bin
 ├─ scripts/
 │  ├─ gen_ui_spec.py         ui-spec.json -> include/ui_spec.h + web/src/generated/uiSpec.ts
 │  ├─ gen_fonts.mjs          Poppins -> LVGL fonts (src/fonts/*.c)
@@ -453,9 +453,9 @@ BambuTagger-Knomi/
 | --- | --- |
 | Display stays dark | Check brightness in the web interface; reflash firmware (option B); check 5 V/24 V supply and connector |
 | No hotspot visible | Wait briefly (AP starts after approx. 2 s); hold BOOT button for 5 s for factory reset; check USB power supply |
-| Forgot hotspot password | Factory reset (BOOT 5 s) restores `Panda_Knomi_xxxxxxxxxxxx` / `987654321` |
-| Web interface unreachable | Try `http://bambutagger-knomi.local` or IP; use hotspot fallback; allow device communication on guest networks |
-| Printer does not connect | LAN-only mode active on the printer? Check IP and access code; printer and Knomi on the same 2.4 GHz network? |
+| Forgot hotspot password | Factory reset (BOOT 5 s) restores `BambuTagger-FaceBuddy_xxxxxx` / `987654321` |
+| Web interface unreachable | Try `http://bambutagger-facebuddy.local` or IP; use hotspot fallback; allow device communication on guest networks |
+| Printer does not connect | LAN-only mode active on the printer? Check IP and access code; printer and FaceBuddy on the same 2.4 GHz network? |
 | "Access denied" | Wrong access code – check the code on the printer under Settings → LAN-only mode/Wi-Fi/General |
 | GIF rejected | Max. 240 × 240 px, 1.5 MB per file, 3 MB total; shrink the file with a GIF optimizer |
 | Old GIFs missing after stock OTA | The asset partition is reformatted for LittleFS; re-upload GIFs via the *Reactions* page |
@@ -471,7 +471,7 @@ The **system log** on the *Firmware* page shows the latest events (Wi-Fi, MQTT, 
 - **Poppins** font: SIL Open Font License 1.1 ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
 - Libraries: LovyanGFX (FreeBSD), LVGL (MIT), ArduinoJson (MIT), PubSubClient (MIT), QRCode (MIT), React, Vite, Lucide Icons (ISC), Poppins via Fontsource.
 - Inspiration for the visual language: [PrintDeck](https://www.printdeck.xyz/de/knomi/) – independent project, no connection to BambuTagger.
-- Thanks to the Bambu Lab and Knomi communities for protocol documentation and hardware info.
+- Thanks to the Bambu Lab and FaceBuddy communities for protocol documentation and hardware info.
 
 
 ---

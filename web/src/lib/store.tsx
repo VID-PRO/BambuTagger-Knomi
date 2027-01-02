@@ -27,7 +27,7 @@ export interface ToastItem {
   text: string;
 }
 
-interface KnomiContextValue {
+interface FaceBuddyContextValue {
   ready: boolean;
   backend: Backend | null;
   mode: 'live' | 'remote' | 'demo';
@@ -64,13 +64,13 @@ interface KnomiContextValue {
   gifSrc: string | null;
 }
 
-const KnomiContext = createContext<KnomiContextValue | null>(null);
+const FaceBuddyContext = createContext<FaceBuddyContextValue | null>(null);
 
 function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export function KnomiProvider({ children }: { children: React.ReactNode }) {
+export function FaceBuddyProvider({ children }: { children: React.ReactNode }) {
   const [backend, setBackend] = useState<Backend | null>(null);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [config, setConfig] = useState<ConfigResponse | null>(null);
@@ -407,7 +407,7 @@ export function KnomiProvider({ children }: { children: React.ReactNode }) {
       }
       const meta = await probeDevice(cleaned, 2500);
       if (!meta) {
-        toast(`Kein Knomi unter ${cleaned} erreichbar.`, 'error');
+        toast(`Kein FaceBuddy unter ${cleaned} erreichbar.`, 'error');
         return false;
       }
       try {
@@ -462,7 +462,7 @@ export function KnomiProvider({ children }: { children: React.ReactNode }) {
     return backend.reactionUrl(previewModel.reaction, ov.rev);
   }, [status, backend, previewModel]);
 
-  const value: KnomiContextValue = {
+  const value: FaceBuddyContextValue = {
     ready,
     backend,
     mode: backend?.kind ?? 'demo',
@@ -499,11 +499,11 @@ export function KnomiProvider({ children }: { children: React.ReactNode }) {
     gifSrc,
   };
 
-  return <KnomiContext.Provider value={value}>{children}</KnomiContext.Provider>;
+  return <FaceBuddyContext.Provider value={value}>{children}</FaceBuddyContext.Provider>;
 }
 
-export function useKnomi(): KnomiContextValue {
-  const ctx = useContext(KnomiContext);
-  if (!ctx) throw new Error('useKnomi must be used inside KnomiProvider');
+export function useFaceBuddy(): FaceBuddyContextValue {
+  const ctx = useContext(FaceBuddyContext);
+  if (!ctx) throw new Error('useFaceBuddy must be used inside FaceBuddyProvider');
   return ctx;
 }

@@ -11,5 +11,5 @@
 #define KNOMI_BUILD_VERSION "0.0.0-dev"
 #endif
 
-#define KNOMI_NAME "BambuTagger-Knomi"
+#define KNOMI_NAME "BambuTagger-FaceBuddy"
 #define KNOMI_BOOT_SPLASH_MS 1500

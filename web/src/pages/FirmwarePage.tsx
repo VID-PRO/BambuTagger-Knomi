@@ -3,7 +3,7 @@ import { CloudDownload, Cpu, FileUp, HardDrive, RefreshCw, RotateCcw, ScrollText
 import { PageHeader, PageLoading } from '../components/PageHeader';
 import { Badge, Button, Callout, Card, MetaRow, Modal, ProgressBar, TextField, Toggle } from '../components/ui';
 import { formatBytes, formatUptime } from '../lib/format';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import type { LogLine, ReleaseInfo } from '../lib/types';
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
@@ -13,7 +13,7 @@ type OtaPhase = 'idle' | 'uploading' | 'installing' | 'done' | 'error';
 type GhPhase = 'idle' | 'checking' | 'starting' | 'installing' | 'done' | 'error';
 
 export function FirmwarePage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
 
   const [file, setFile] = useState<File | null>(null);
@@ -227,7 +227,7 @@ export function FirmwarePage() {
       <div className="two-col">
         <Card eyebrow="SYSTEM" title="Gerät & Version" action={<Badge tone="accent">v{m.version}</Badge>}>
           <div className="meta-grid">
-            <MetaRow label="Firmware" value={`BambuTagger-Knomi ${m.version}`} />
+            <MetaRow label="Firmware" value={`BambuTagger-FaceBuddy ${m.version}`} />
             <MetaRow label="Build" value={m.build} mono />
             <MetaRow label="Prozessor" value={m.chip} />
             <MetaRow label="MAC-Adresse" value={m.mac} mono />
@@ -273,7 +273,7 @@ export function FirmwarePage() {
       <Card
         eyebrow="GITHUB-RELEASE"
         title="Ein-Klick-Update"
-        subtitle="Prüft das neueste Release auf GitHub und installiert die passende firmware.bin direkt auf dem Knomi."
+        subtitle="Prüft das neueste Release auf GitHub und installiert die passende firmware.bin direkt auf dem FaceBuddy."
         action={
           <Button
             variant="outline"
@@ -321,7 +321,7 @@ export function FirmwarePage() {
           )}
           {ghPhase === 'done' && (
             <Callout tone="success" title="Update abgeschlossen">
-              Das Knomi läuft mit der neuen Firmware. Deine Einstellungen und Reaktionen bleiben erhalten.
+              Das FaceBuddy läuft mit der neuen Firmware. Deine Einstellungen und Reaktionen bleiben erhalten.
             </Callout>
           )}
         </div>
@@ -390,7 +390,7 @@ export function FirmwarePage() {
             )}
             {phase === 'done' && (
               <Callout tone="success" title="Update abgeschlossen">
-                Das Knomi läuft mit der neuen Firmware. Deine Einstellungen und Reaktionen bleiben erhalten.
+                Das FaceBuddy läuft mit der neuen Firmware. Deine Einstellungen und Reaktionen bleiben erhalten.
               </Callout>
             )}
             {(phase === 'uploading' || phase === 'installing') && (
@@ -405,7 +405,7 @@ export function FirmwarePage() {
             <ul className="ota-notes">
               <li>Das Gerät während des Updates nicht vom Strom trennen.</li>
               <li>Die Firmware wird vor dem Schreiben geprüft; ein beschädigtes Abbild wird abgelehnt.</li>
-              <li>Nach dem Neustart ist das Knomi unter derselben Adresse erreichbar.</li>
+              <li>Nach dem Neustart ist das FaceBuddy unter derselben Adresse erreichbar.</li>
             </ul>
             <Button icon={<FileUp size={16} />} onClick={() => void startOta()} loading={phase === 'uploading' || phase === 'installing'} disabled={!file || phase === 'uploading' || phase === 'installing'}>
               {phase === 'uploading' ? 'Übertrage …' : phase === 'installing' ? 'Installiere …' : 'Firmware installieren'}
@@ -430,7 +430,7 @@ export function FirmwarePage() {
             </Button>
           </div>
           <p className="field-hint">
-            Ein Werksreset löscht WLAN, Druckerbindung, Design und eigene GIFs. Danach startet das Knomi im Hotspot-Modus mit der Adresse <code>192.168.254.1</code>.
+            Ein Werksreset löscht WLAN, Druckerbindung, Design und eigene GIFs. Danach startet das FaceBuddy im Hotspot-Modus mit der Adresse <code>192.168.254.1</code>.
           </p>
         </Card>
 
@@ -463,7 +463,7 @@ export function FirmwarePage() {
 
       <Modal
         open={rebootOpen}
-        title="Knomi neu starten?"
+        title="FaceBuddy neu starten?"
         onClose={() => setRebootOpen(false)}
         footer={
           <>
@@ -510,7 +510,7 @@ export function FirmwarePage() {
         }
       >
         <p>
-          Dabei werden <strong>WLAN-Zugang, Druckerbindung, Design-Einstellungen und alle eigenen GIF-Reaktionen</strong> unwiderruflich gelöscht. Das Knomi startet anschließend im Hotspot-Modus.
+          Dabei werden <strong>WLAN-Zugang, Druckerbindung, Design-Einstellungen und alle eigenen GIF-Reaktionen</strong> unwiderruflich gelöscht. Das FaceBuddy startet anschließend im Hotspot-Modus.
         </p>
         <TextField
           label="Zur Bestätigung RESET eingeben"

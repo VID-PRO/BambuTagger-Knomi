@@ -11,7 +11,7 @@ import {
   reactionLabelDe,
   relativeAge,
 } from '../lib/format';
-import { useKnomi } from '../lib/store';
+import { useFaceBuddy } from '../lib/store';
 import { themes } from '../lib/themes';
 import type { DemoControls } from '../lib/types';
 
@@ -35,7 +35,7 @@ const DEMO_STATES: { value: DemoControls['state']; label: string }[] = [
 ];
 
 export function OverviewPage() {
-  const k = useKnomi();
+  const k = useFaceBuddy();
   const s = k.status;
   const p = s?.printer;
   const d = k.config?.display;
@@ -104,7 +104,7 @@ export function OverviewPage() {
         eyebrow="ÜBERSICHT"
         title={
           <>
-            Dein Panda Knomi. <span className="accent">Alles im Blick.</span>
+            Dein FaceBuddy. <span className="accent">Alles im Blick.</span>
           </>
         }
         lead="Live-Druckerdaten, Display-Steuerung und Vorschau – an einem Ort."
@@ -324,7 +324,7 @@ export function OverviewPage() {
             <Slider label="Betttemperatur" value={Math.round(sim.bed)} min={0} max={110} format={(v) => `${v} °C`} onChange={(v) => k.setDemoSim({ bed: v })} />
           </div>
           <p className="field-hint">
-            Hinweis: Im Demo-Modus bleiben Änderungen nur in diesem Browser gespeichert. Mit einem echten Knomi verbindest du dich über „Gerät verbinden“ in der Seitenleiste.
+            Hinweis: Im Demo-Modus bleiben Änderungen nur in diesem Browser gespeichert. Mit einem echten FaceBuddy verbindest du dich über „Gerät verbinden“ in der Seitenleiste.
           </p>
         </Card>
       )}

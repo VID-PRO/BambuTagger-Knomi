@@ -9,13 +9,13 @@
  *     MOSI/SDA = GPIO23, SCLK = GPIO18, CS = GPIO5, DC = GPIO19, RST = GPIO4, BL = GPIO2
  *   BOOT button = GPIO0 (active low)
  */
-class KnomiLcd : public lgfx::LGFX_Device {
+class FaceBuddyLcd : public lgfx::LGFX_Device {
   lgfx::Panel_GC9A01 _panel_instance;
   lgfx::Bus_SPI _bus_instance;
   lgfx::Light_PWM _light_instance;
 
  public:
-  KnomiLcd() {
+  FaceBuddyLcd() {
     {
       auto cfg = _bus_instance.config();
       cfg.spi_host = HSPI_HOST;
@@ -64,7 +64,7 @@ class KnomiLcd : public lgfx::LGFX_Device {
   }
 };
 
-extern KnomiLcd lcd;
+extern FaceBuddyLcd lcd;
 
 /** Initialises the GC9A01 panel and LVGL (display + partial draw buffer). */
 bool displayInit();

@@ -69,5 +69,5 @@ jobs:
           cp .pio/build/panda_knomi/partitions.bin dist/partitions.bin
       - uses: actions/upload-artifact@v4
         with:
-          name: bambutagger-knomi-firmware
+          name: bambutagger-facebuddy-firmware
           path: dist/*

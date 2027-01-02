@@ -1,9 +1,9 @@
 {
-  "name": "bambutagger-knomi-web",
+  "name": "bambutagger-facebuddy-web",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Web configuration + live preview for BambuTagger-Knomi (Panda Knomi firmware)",
+  "description": "Web configuration + live preview for BambuTagger-FaceBuddy (Panda Knomi firmware)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

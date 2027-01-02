@@ -1056,8 +1056,8 @@ size_t FtpsClient::downloadThumbnail(const char *job_name,
     // Bambu stores files as "{name}.gcode.3mf" (not just "{name}.3mf"),
     // so try the .gcode.3mf variant first, then the bare .3mf as a fallback.
     // The printer appends "_plate_N" to subtask_name for multi-plate prints
-    // (e.g. "BambuTagger-Knomi_plate_2") while the cached file keeps the
-    // project name ("BambuTagger-Knomi.gcode.3mf").  Try the full name first,
+    // (e.g. "BambuTagger-FaceBuddy_plate_2") while the cached file keeps the
+    // project name ("BambuTagger-FaceBuddy.gcode.3mf").  Try the full name first,
     // then the name with the "_plate_N" suffix stripped.
     char job_base[96];
     strlcpy(job_base, job_name ? job_name : "", sizeof(job_base));

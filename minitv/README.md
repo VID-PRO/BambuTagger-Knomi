@@ -1,11 +1,11 @@
-# BambuTagger-Knomi MiniTV (ESP8266)
+# BambuTagger-FaceBuddy MiniTV (ESP8266)
 
-Eigenständiger Knomi-Port für das **ESP Mini TV / SmallTV** mit **ESP-12F (ESP8266, 4 MB Flash)** und **240×240-ST7789-Display**. Das Display nutzt die komplette quadratische Fläche, übernimmt aber die Knomi-Optik: sechs Designs (Mint, Aurora, Ember, Violet, Bambu Green, Mono), große Fortschrittsanzeige, Zustandsansichten und optionale Akzentfarbe. Keine Tasten – die Einrichtung läuft komplett über die Weboberfläche.
+Eigenständiger FaceBuddy-Port für das **ESP Mini TV / SmallTV** mit **ESP-12F (ESP8266, 4 MB Flash)** und **240×240-ST7789-Display**. Das Display nutzt die komplette quadratische Fläche, übernimmt aber die FaceBuddy-Optik: sechs Designs (Mint, Aurora, Ember, Violet, Bambu Green, Mono), große Fortschrittsanzeige, Zustandsansichten und optionale Akzentfarbe. Keine Tasten – die Einrichtung läuft komplett über die Weboberfläche.
 
 ## Funktionen
 
 - **Eigenständig:** direkte Verbindung zum Bambu-Lab-Drucker per **MQTT/TLS** (Port 8883, Benutzer `bblp`, Zugangscode) – keine Cloud, keine Bridge, kein Console-Server
-- **Knomi-Ansichten im Quadrat:** Boot, Setup, WLAN verbinden, Drucker verbinden, kein Drucker, Bereit (mit optionaler Uhr), Vorbereitung (Düse/Bett heizen, Homing, Leveling, Kalibrierung, Filamentwechsel …), Druckt, Pausiert, Fertig, Fehler
+- **FaceBuddy-Ansichten im Quadrat:** Boot, Setup, WLAN verbinden, Drucker verbinden, kein Drucker, Bereit (mit optionaler Uhr), Vorbereitung (Düse/Bett heizen, Homing, Leveling, Kalibrierung, Filamentwechsel …), Druckt, Pausiert, Fertig, Fehler
 - **Live-Daten:** Auftragsname, Platte, Fortschritt in %, Restzeit, Layer, Düse/Bett-Temperatur, HMS-/Fehlercode
 - **Fortschrittsbalken am Displayrand:** Der Fortschritt läuft als abgerundeter Balken außen um das gesamte Display (Start 12 Uhr, im Uhrzeigersinn); beim Vorbereiten/Verbinden wandert ein Segment um den Rand, bei Fehlern leuchtet der Rahmen rot. Die Web-Live-Vorschau zeigt das identisch.
 - **6 Designs + eigene Akzentfarbe**, Helligkeit (PWM), 180°-Drehung, Uhr/Datum (NTP, UTC-Offset), Temperaturen/Auftrag/Uhr ein-/ausblendbar
@@ -42,7 +42,7 @@ Der ESP8266 hat nur ca. 80 KB RAM (kein PSRAM). Deshalb ist der Port bewusst sch
 Voraussetzungen: PlatformIO, Node.js nicht nötig (Web-UI ist bereits eingebettet; nach Änderungen an `web/index.html` `python scripts/embed_ui.py` ausführen).
 
 ```
-cd BambuTagger-Knomi/minitv
+cd BambuTagger-FaceBuddy/minitv
 pio run
 pio run -t upload --upload-port COM5   # Port anpassen
 ```
